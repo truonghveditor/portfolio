@@ -7,6 +7,14 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="Hà Văn Trường: video editor và videographer. Video ngắn TikTok, Reels, Shorts, quảng cáo và video dài. 3 năm dựng, 1 năm quay.">
+<script>
+/* throughput probe, started as early as possible so other downloads do not distort it; result is read by the quality picker below */
+window.__probeP=(async()=>{let mbps=3;try{if(sessionStorage.getItem("tier")||/[?&]q=/.test(location.search))return mbps}catch(e){}
+  try{let timedOut=false;const ctl=new AbortController(),t0=performance.now(),tm=setTimeout(()=>{timedOut=true;ctl.abort()},1300);let got=0;
+    try{const r=await fetch("probe.bin?"+Date.now(),{cache:"no-store",signal:ctl.signal}),rd=r.body.getReader();for(;;){const x=await rd.read();if(x.done)break;got+=x.value.length}}catch(e){}
+    clearTimeout(tm);if(got>20000||timedOut)mbps=got*8/1e6/Math.max((performance.now()-t0)/1000,.05)}catch(e){}
+  return mbps})();
+</script>
 <meta name="theme-color" content="#0a0f18">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hà Văn Trường">
@@ -423,6 +431,20 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding
 <script>
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("video,.thumb,.cmp,.viewer,.stage"))e.preventDefault()});
 {
+/* quality tier, picked per visitor: a quick throughput probe + the browser's own network hints (Chrome/Android only) + screen size.
+   hd = 1080p, md = 720p, lite = 720p at a lower bitrate (never below 720p). ?q=hd|md|lite forces one for testing. */
+let TIER="hd";
+const tierReady=(async()=>{
+  const forced=(location.search.match(/[?&]q=(hd|md|lite)\b/)||[])[1];if(forced){TIER=forced;return forced}
+  let t=null;try{t=sessionStorage.getItem("tier")}catch(e){}
+  if(t!=="hd"&&t!=="md"&&t!=="lite"){
+    const conn=navigator.connection||{},small=matchMedia("(max-width:820px)").matches;
+    const mbps=await window.__probeP;
+    const slow=conn.saveData||/^(slow-2g|2g|3g)$/.test(conn.effectiveType||"");
+    t=slow||mbps<1.2?"lite":(small||mbps<5?"md":"hd");
+    try{sessionStorage.setItem("tier",t)}catch(e){}
+  }
+  TIER=t;return t})();
 const FPS=30;
 const clips=[
  {src:"media/hoat-chat-vit-c.mp4",poster:"media/hoat-chat-vit-c.jpg",name:{vi: "ORIBE — Hoạt chất Vitamin C Niosome", "en": "ORIBE — Vitamin C Niosome explained"},client:"ORIBE",type:{vi: "Video kiến thức", "en": "Educational"},role:{vi:"Edit · Motion text",en:"Edit · Motion text"},dur:5.0,full:"media/full-hoat-chat-vit-c.mp4",fullDur:51.36,
@@ -438,6 +460,9 @@ let off=0;clips.forEach(c=>{c.start=off;off+=c.dur});
 /* per-clip loudness trim in dB (playback only, the files are untouched); the timeline waveform follows it */
 /* four projects, one per type, each with its own case-study page (layers timeline + brief / result, filled in later) */
 clips.forEach(c=>c.case={brief:null,result:null});
+const TIER_SFX={hd:"",md:"-720",lite:"-720l"};
+clips.forEach(c=>{c.src0=c.src});
+window.__tierP=tierReady.then(t=>{if(t!=="hd")clips.forEach(c=>{const f=u=>u.replace(/\.mp4$/,TIER_SFX[t]+".mp4");c.src=f(c.src0);if(c.full)c.full=f(c.full)});window.__tierDone=true;window.__tier=t});
 const vol=i=>Math.pow(10,(clips[i].gainDb||0)/20);
 clips.forEach(c=>{if(c.gainDb){const k=Math.pow(10,c.gainDb/20);c.wave=c.wave.map(w=>+(w*k).toFixed(3));if(c.fullWave)c.fullWave=c.fullWave.map(w=>+(w*k).toFixed(3))}});
 const TOTAL=off;
@@ -558,7 +583,7 @@ const drawBin=()=>{$("bin").innerHTML=clips.map((c,i)=>`<button class="card" dat
 /* hover preview: tiny 360p silent copies (about 0.2-0.5 MB each, a key frame every 8 frames) are fetched ahead of time,
    so a hover only has to press play. The card shows the video once a frame has really been painted. */
 const canHover=matchMedia("(hover:hover) and (pointer:fine)");let prevCard=null;
-const prevSrc=c=>c.src.replace(/media\/(.+)\.mp4$/,"media/p-$1.mp4");
+const prevSrc=c=>(c.src0||c.src).replace(/media\/(.+)\.mp4$/,"media/p-$1.mp4");
 const ensurePv=card=>{const th=card.querySelector(".thumb");let pv=th.querySelector("video");
   if(!pv){pv=document.createElement("video");pv.muted=true;pv.loop=true;pv.playsInline=true;pv.preload="auto";pv.src=prevSrc(clips[+card.dataset.i]);th.appendChild(pv)}return pv};
 const warmCards=()=>{if(deckWarm&&canHover.matches)document.querySelectorAll("#bin .card").forEach(ensurePv)};
@@ -659,7 +684,7 @@ const setLang=l=>{L=l;document.documentElement.lang=l;
 document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 window.__assets=clips.map(c=>c.poster);window.__firstDur=clips[0].dur;
 document.addEventListener("site-ready",()=>{playing=true;v.play().catch(()=>{playing=false;icon()});icon();deckWarm=true;preloadNext()},{once:true});
-load(0,0);icon();requestAnimationFrame(tick);
+window.__tierP.then(()=>load(0,0));icon();requestAnimationFrame(tick);
 }
 </script>
 <script>
@@ -673,10 +698,11 @@ let winLoaded=document.readyState==="complete",fonts=false,finished=false,introD
 addEventListener("load",()=>winLoaded=true);
 const fr=document.fonts&&document.fonts.ready;fr?fr.then(()=>fonts=true,()=>fonts=true):fonts=true;
 const posters=(window.__assets||[]).map(src=>{const o={ok:false,url:src,size:100000},im=new Image();im.onload=im.onerror=()=>o.ok=true;im.src=src;return o});
-const decks=[document.getElementById("prog")].map(el=>({el,url:el.getAttribute("src")?el.src:"",size:4000000}));
+const decks=[document.getElementById("prog")].map(el=>({el,url:"",size:4000000}));
 /* real file sizes (HEAD requests are tiny); until they are known, estimates are used */
 [...posters,...decks].forEach(o=>{if(o.url)fetch(o.url,{method:"HEAD"}).then(r=>{const n=+r.headers.get("content-length");if(n>0)o.size=o.el?Math.round(n*Math.min(1,HEAD_S/(window.__firstDur||HEAD_S))):n}).catch(()=>{})});
-const HEAD_S=8;const vp=el=>{if(!el.getAttribute("src"))return 1;if(el.readyState>=4)return 1;const d=el.duration;if(!d||!isFinite(d)||!el.buffered.length)return 0;return Math.min(1,el.buffered.end(el.buffered.length-1)/Math.min(d,HEAD_S))};
+window.__tierP.then(()=>decks.forEach(o=>{o.url=o.el.src;fetch(o.url,{method:"HEAD"}).then(r=>{const n=+r.headers.get("content-length");if(n>0)o.size=Math.round(n*Math.min(1,HEAD_S/(window.__firstDur||HEAD_S)))}).catch(()=>{})}));
+const HEAD_S=3;const vp=el=>{if(!window.__tierDone)return 0;if(!el.getAttribute("src"))return 1;if(el.readyState>=4)return 1;const d=el.duration;if(!d||!isFinite(d)||!el.buffered.length)return 0;return Math.min(1,el.buffered.end(el.buffered.length-1)/Math.min(d,HEAD_S))};
 /* bytes actually received so far: posters when decoded, clips by how much of their timeline is buffered */
 const bytes=()=>{let got=0,all=0;posters.forEach(o=>{all+=o.size;if(o.ok)got+=o.size});decks.forEach(o=>{all+=o.size;got+=o.size*vp(o.el)});return [got,all]};
 const real=()=>{const [g,a]=bytes();return .97*(a?g/a:0)+.03*(winLoaded&&fonts?1:0)};
