@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Hà Văn Trường: video editor và videographer. Video ngắn TikTok, Reels, Shorts, quảng cáo và video dài. 3 năm dựng, 1 năm quay.">
+<meta name="theme-color" content="#0a0f18">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hà Văn Trường">
+<meta property="og:title" content="Hà Văn Trường | Video Editor &amp; Videographer">
+<meta property="og:description" content="Video ngắn, quảng cáo và video dài. Cắt để người xem ở lại tới khung hình cuối.">
+<meta property="og:image" content="og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og-image.png">
+<title>Hà Văn Trường | Video Editor &amp; Videographer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: confident, crafted, a working editor's room — not a gallery.
+   IDEA: the site behaves like an edit suite: program monitor, inspector, timeline with a red playhead.
+   PICTURE: the monitor playing the real cuts, synced to a timeline whose waveform is the clips' actual audio.
+   COLOUR and TYPE: suite graphite with one record red; Archivo wide for names, JetBrains Mono only for timecode.
+   LAYOUT: desktop = intro | monitor | inspector over a full-width timeline; phone = monitor first, timeline, then bin. */
+:root{color-scheme:dark;--bg:#0a0f18;--panel:#111a27;--panel2:#18233a;--line:#253350;--ink:#ecebe8;--dim:#8b96ab;--rec:#1f90e0;--v1:#3a5bd9;--v2:#8a4fd6;--a1:#1f9e74}
+*{box-sizing:border-box;min-width:0}
+/* site-wide backdrop (same as the loader's, so the cut is seamless): blue glow + faint grid, fixed behind everything */
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+body::before{background:radial-gradient(55% 48% at 50% 45%,rgba(31,144,224,.26),rgba(31,144,224,.07) 55%,transparent 78%)}
+body::after{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 75%)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Archivo",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button{font:inherit;color:inherit}
+.tc{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+h1,h2{font-stretch:118%;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--rec);outline-offset:2px}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<style>
+/* LOADER: clapperboard slams shut while assets load, opens at 100% and reveals the site */
+html{scrollbar-gutter:stable}
+.ld{position:fixed;inset:0;z-index:100;display:grid;place-items:center;perspective:1400px;overflow:hidden}
+.ld.cut{pointer-events:none}
+.ld.flying .clap svg{filter:none}
+/* loader backdrop: blue glow, faint grid, viewfinder corners */
+.ld-bg{position:absolute;inset:0;pointer-events:none;transition:opacity .4s ease-out;background:radial-gradient(55% 48% at 50% 45%,rgba(31,144,224,.26),rgba(31,144,224,.07) 55%,transparent 78%),var(--bg)}
+.ld-bg::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 75%)}
+.ld-cn{position:absolute;inset:0;pointer-events:none}
+.ld-cn i{position:absolute;width:34px;height:34px;border:0 solid var(--rec);opacity:.85}
+.ld-cn i:nth-of-type(1){top:22px;left:22px;border-width:2px 0 0 2px}
+.ld-cn i:nth-of-type(2){top:22px;right:22px;border-width:2px 2px 0 0}
+.ld-cn i:nth-of-type(3){bottom:22px;left:22px;border-width:0 0 2px 2px}
+.ld-cn i:nth-of-type(4){bottom:22px;right:22px;border-width:0 2px 2px 0}
+.ld-rec{position:absolute;top:38px;left:38px;height:10px;display:flex;align-items:center;gap:8px;font:600 13px/10px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;color:var(--rec);pointer-events:none}
+.ld-rec .rt{transition:opacity .18s ease-out}
+.ld.open .ld-rec .rt{opacity:0}
+.ld.cut .ld-bg{opacity:0}
+.ld-cn i:nth-of-type(1){--ox:-1;--oy:-1}.ld-cn i:nth-of-type(2){--ox:1;--oy:-1}.ld-cn i:nth-of-type(3){--ox:-1;--oy:1}.ld-cn i:nth-of-type(4){--ox:1;--oy:1}
+.ld-cn i{animation:cin .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cin{from{opacity:0;transform:translate(calc(var(--ox)*34px),calc(var(--oy)*34px))}to{opacity:.85;transform:none}}
+.ld.open .ld-cn i{animation:cout .6s cubic-bezier(.8,0,.8,.2) both}
+@keyframes cout{from{opacity:.85;transform:none}to{opacity:0;transform:translate(calc(var(--ox)*34px),calc(var(--oy)*34px))}}
+.clap{width:min(520px,92vw,calc(72vh*.895));will-change:transform,filter}
+.clap svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6))}
+.clap.hit svg{animation:shake .2s linear}
+@keyframes shake{25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
+.cb-top{transform-box:view-box;transform-origin:70px 250px;transform:rotate(-24deg)}
+.ld.slam .cb-top{animation:slam .24s cubic-bezier(.7,0,1,.7) both}
+@keyframes slam{0%{transform:rotate(-24deg)}75%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}
+.clap text{font-family:"Archivo",system-ui,sans-serif}
+.cb-l text{font-size:30px;font-weight:500;letter-spacing:.1em;fill:#d6d6d9}
+.cb-v text{font-size:46px;font-weight:700;font-stretch:112%;fill:#fff}
+.cb-pc{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:128px;font-weight:600;fill:#fff;font-variant-numeric:tabular-nums}
+.cb-sg{font-size:56px;fill:#a9a9ae}
+@media (prefers-reduced-motion:reduce){.ld.slam .cb-top{animation:none;transform:rotate(0)}.clap.hit svg{animation:none}}
+
+</style>
+<noscript><style>.ld{display:none}</style></noscript>
+</head>
+<body>
+<div class="ld" id="ld" role="progressbar" aria-label="Đang tải / Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="ld-bg" aria-hidden="true"></div>
+  <div class="ld-cn" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <b class="ld-rec" aria-hidden="true"><span class="dot"></span><span class="rt">REC</span></b>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ldblur" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur id="ldbl" stdDeviation="0 0"/></filter></svg>
+  <div class="clap" id="clap" style="transform:translate3d(-100vw,100vh,0) scale(.55)">
+    <svg viewBox="0 -98 1200 1340" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id="cbBoard" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1f1f20"/><stop offset=".55" stop-color="#2a2a2b"/><stop offset="1" stop-color="#3a3a3c"/></linearGradient>
+        <linearGradient id="cbGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+        <radialGradient id="cbScrew" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#c9c9cc"/><stop offset="1" stop-color="#8d8d92"/></radialGradient>
+        <clipPath id="cbTopClip"><rect x="70" y="155" width="1090" height="95" rx="12"/></clipPath>
+        <clipPath id="cbBotClip"><rect x="40" y="250" width="1120" height="95" rx="6"/></clipPath>
+      </defs>
+      <rect x="40" y="320" width="1120" height="670" rx="38" fill="url(#cbBoard)"/>
+      <g class="cb-lines" stroke="#d9d9dc" stroke-width="3" opacity=".85"><path d="M80 480H1130M80 600H1130M80 720H1130M80 790H1130M470 480V600M800 480V600M800 600V720"/></g>
+      <g class="cb-txt">
+        <g class="cb-l"><text x="80" y="421">PRODUCTION</text><text x="100" y="525">ROLL</text><text x="490" y="525">SCENE</text><text x="820" y="525">TAKE</text><text x="100" y="645">DIRECTOR</text><text x="820" y="645">SOUND</text><text x="100" y="765">CAMERA</text><text x="100" y="835">LOADING</text></g>
+        <g class="cb-v"><text x="80" y="469">SHOWREEL 2026</text><text x="100" y="580">A01</text><text x="490" y="580">01</text><text x="820" y="580">03</text><text x="100" y="700">Hà Văn Trường</text><text x="820" y="700">SYNC</text></g>
+      </g>
+      <rect x="360" y="747" width="770" height="16" rx="8" fill="#ffffff" opacity=".14"/>
+      <rect id="ldBar" x="360" y="747" width="0" height="16" rx="8" fill="var(--rec)"/>
+      <g transform="translate(985 846) scale(2.06)" aria-hidden="true"><defs><clipPath id="cbLl"><rect width="30.3" height="64"/></clipPath><clipPath id="cbLr"><rect x="33.7" width="30.3" height="64"/></clipPath></defs><rect width="64" height="64" rx="3" fill="#0a0f18"/><rect x=".5" y=".5" width="63" height="63" rx="3" fill="none" stroke="#253350"/><g clip-path="url(#cbLl)"><path d="M10 15H54V25H38V52H26V25H10Z" fill="#ecebe8"/></g><g clip-path="url(#cbLr)"><path d="M10 15H54V25H38V52H26V25H10Z" fill="#ecebe8"/></g><path d="M32 12.5V57" stroke="#1f90e0" stroke-width="1.6" stroke-linecap="round"/><path d="M28.3 5.3H35.7V8.7L32 12L28.3 8.7Z" fill="#1f90e0" stroke="#1f90e0" stroke-width="1" stroke-linejoin="round"/></g>
+      <text class="cb-pc" x="100" y="960"><tspan id="ldPct">0</tspan><tspan class="cb-sg" dx="10">%</tspan></text>
+      <g clip-path="url(#cbBotClip)"><rect x="40" y="250" width="1120" height="95" fill="#1d1d1e"/><g fill="#e9e9ec"><polygon points="-100,250 40,250 100,345 -40,345"/><polygon points="180,250 320,250 380,345 240,345"/><polygon points="460,250 600,250 660,345 520,345"/><polygon points="740,250 880,250 940,345 800,345"/><polygon points="1020,250 1160,250 1220,345 1080,345"/></g><rect x="40" y="250" width="1120" height="95" fill="url(#cbGloss)"/></g>
+      <g class="cb-top">
+        <g clip-path="url(#cbTopClip)"><rect x="70" y="155" width="1090" height="95" fill="#1d1d1e"/><g fill="#e9e9ec"><polygon points="-210,155 -70,155 -10,250 -150,250"/><polygon points="70,155 210,155 270,250 130,250"/><polygon points="350,155 490,155 550,250 410,250"/><polygon points="630,155 770,155 830,250 690,250"/><polygon points="910,155 1050,155 1110,250 970,250"/></g><rect x="70" y="155" width="1090" height="95" fill="url(#cbGloss)"/></g>
+      </g>
+      <path d="M18 195H90A140 140 0 0 1 230 335V367Q230 387 210 387H18Q0 387 0 369V213Q0 195 18 195Z" fill="#202021"/>
+      <path d="M18 195H90A140 140 0 0 1 230 335" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>
+      <g fill="url(#cbScrew)" stroke="#555" stroke-width="2"><circle cx="48" cy="228" r="17"/><circle cx="48" cy="352" r="17"/><circle cx="178" cy="352" r="17"/></g>
+    </svg>
+  </div>
+</div>
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);background:rgba(13,13,15,.95);border-bottom:1px solid var(--line)}
+.logo-mark{display:block;width:32px;height:32px;border-radius:7px}
+.logo{font-stretch:125%;font-weight:800;font-size:18px;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--rec);box-shadow:0 0 12px var(--rec);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 12px var(--rec)}50%{opacity:.25;box-shadow:0 0 3px var(--rec)}}
+.top .tc{margin-inline-start:auto;font-size:15px;color:var(--rec);background:#000;padding:4px 10px;border-radius:6px;border:.8px solid #fff}
+.nav{display:flex;gap:4px}
+.nav a{text-decoration:none;font-size:14px;padding:10px 12px;border-radius:8px;color:var(--dim)}
+.nav a:hover{color:var(--ink);background:var(--panel2)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
+.lang button{min-width:44px;min-height:36px;border:0;border-radius:999px;background:none;color:var(--dim);font-size:13px;font-weight:700;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:700px){.nav{display:none}}
+</style>
+<header class="top">
+  <a class="logo" href="#reel" aria-label="Hà Văn Trường"><img class="logo-mark" src="logo-d1.svg" width="32" height="32" alt="">Trường</a>
+  <span class="tc" id="tcTop" aria-label="Timecode">00:00:00:00</span>
+  <nav class="nav" aria-label="Menu"><a href="#reel">Reel</a><a href="#work" data-i18n="nWork">Dự án</a><a href="#about" data-i18n="nAbout">Giới thiệu</a><a href="#contact" data-i18n="nContact">Liên hệ</a></nav>
+  <div class="lang" role="group" aria-label="Ngôn ngữ / Language"><button data-lang="vi" aria-pressed="true">VI</button><button data-lang="en" aria-pressed="false">EN</button></div>
+</header>
+
+<style>
+.suite{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(16px,2.5vw,36px);align-items:center;padding-bottom:24px}
+.intro h1{font-size:clamp(36px,4.6vw,60px)}
+.intro p{color:var(--dim);max-width:34ch;margin:16px 0 22px}
+.cta{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--rec);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.cta.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-start}
+.monitor{position:relative;width:min(400px,calc(68vh * 9 / 16));aspect-ratio:9/16;background:#000;border-radius:14px;overflow:hidden}
+.stage{position:absolute;inset:0}
+.monitor video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;will-change:transform}
+#prog2{transform:translateX(100%)}
+.safe{position:absolute;inset:6%;border:1px dashed rgba(255,255,255,.18);border-radius:6px;pointer-events:none}
+.mlabel{position:absolute;top:10px;left:12px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:4px}
+.mrec{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:4px}
+.mrec i{width:7px;height:7px;border-radius:50%;background:var(--rec)}
+.transport{display:flex;justify-content:center;gap:6px;margin-top:12px}
+.transport button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
+.transport button:hover{background:var(--panel2)}
+.transport svg{width:18px;height:18px;fill:currentColor}
+.insp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.insp h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--dim)}
+.insp .name{font-size:22px;font-weight:800;font-stretch:112%;line-height:1.15;margin-bottom:12px}
+.insp dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:14px}
+.insp dt{color:var(--dim)}.insp dd{margin:0;text-align:end}
+@media(max-width:900px){
+  .suite{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+  .intro p{margin-inline:auto}
+  .btns{justify-content:center}
+  .monitor{width:min(100%,calc(72vh * 9 / 16))}
+  .insp{width:100%;max-width:440px;text-align:start}
+  .mcol{order:-1;width:100%;display:flex;flex-direction:column;align-items:center}
+}
+</style>
+<section class="band suite" id="reel" aria-label="Showreel">
+  <div class="intro">
+    <h1 data-i18n="h1">Cắt để người xem ở lại tới khung hình cuối</h1>
+    <p data-i18n="lead">Mình là Hà Văn Trường, cứ gọi Trường. 3 năm làm editor, thêm 1 năm cầm máy quay. Từ clip ngắn vài chục giây đến video dài, mình kể chuyện bằng nhịp cắt, âm thanh và màu.</p>
+    <div class="btns"><a class="cta" href="#contact" data-i18n="ctaHire">Liên hệ làm việc</a><a class="cta ghost" href="#work" data-i18n="ctaWork">Xem dự án</a></div>
+  </div>
+  <div class="mcol">
+    <div class="monitor">
+      <div class="stage" id="stage"><video id="prog" playsinline muted preload="auto" poster="media/hoat-chat-vit-c.jpg"></video><video id="prog2" playsinline muted preload="auto"></video></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mblur" x="-20%" y="0" width="140%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter></svg>
+    </div>
+    <div class="transport">
+      <button id="bPrev" aria-label="Clip trước" title="Clip trước (Ctrl + ←)" aria-keyshortcuts="Control+ArrowLeft"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="bPlay" aria-label="Phát / dừng"><svg viewBox="0 0 24 24" id="icPlay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+      <button id="bNext" aria-label="Clip sau" title="Clip sau (Ctrl + →)" aria-keyshortcuts="Control+ArrowRight"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button id="bSnd" aria-label="Bật / tắt tiếng" title="Bật / tắt tiếng (T)" aria-keyshortcuts="T"><svg viewBox="0 0 24 24" id="icSnd"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button>
+      <button id="bFull" aria-label="Xem toàn màn hình" title="Toàn màn hình (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
+    </div>
+  </div>
+  <aside class="insp" aria-live="polite">
+    <h3>Inspector</h3>
+    <div class="name" id="iName">—</div>
+    <dl>
+      <dt data-i18n="lClient">Khách hàng</dt><dd id="iClient">—</dd>
+      <dt data-i18n="lType">Loại</dt><dd id="iType">—</dd>
+      <dt data-i18n="lRole">Vai trò</dt><dd id="iRole">—</dd>
+      <dt data-i18n="lFrame">Khung hình</dt><dd>9:16 · 30 fps</dd>
+      <dt data-i18n="lDur">Thời lượng</dt><dd class="tc" id="iDur">—</dd>
+      <dt data-i18n="lPos">Vị trí</dt><dd class="tc" id="iPos">—</dd>
+    </dl>
+  </aside>
+</section>
+
+<style>
+.tlwrap{padding-top:0}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;user-select:none}
+.tlhead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--line)}
+.tlbody{display:grid;grid-template-columns:44px minmax(0,1fr)}
+.lbls div{height:var(--h);display:grid;place-items:center;font-size:11px;color:var(--dim);border-bottom:1px solid var(--line);background:var(--panel2)}
+.lanes{position:relative;cursor:default;touch-action:pan-y}
+.lane{position:relative;height:var(--h);border-bottom:1px solid var(--line)}
+.ruler{background:#111114}
+.ruler span{position:absolute;bottom:3px;font-size:10px;color:var(--dim);transform:translateX(3px)}
+.ruler i{position:absolute;bottom:0;width:1px;height:5px;background:var(--line)}
+.clip{position:absolute;top:4px;bottom:4px;border-radius:6px;overflow:hidden;font-size:11px;font-weight:600;padding:3px 7px;white-space:nowrap;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.12)}
+.clip.on{outline:2px solid #fff;outline-offset:-1px}
+.v2 .clip{background:color-mix(in srgb,var(--v2) 55%,#000)}
+.v1 .clip{background:var(--v1) center/auto 100% repeat-x;color:#fff;text-shadow:0 1px 3px #000}
+.a1 .clip{background:color-mix(in srgb,var(--a1) 30%,#0b0b0c);padding:0}
+.a1 svg{width:100%;height:100%;display:block}
+.ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--rec);z-index:3;cursor:col-resize}
+.ph::after{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px} /* wider grab zone around the red line */
+.lanes.scrub,.lanes.scrub *{cursor:col-resize}
+.ph::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top:9px solid var(--rec)}
+.tl{--h:30px}.tl .v1,.tl .lbls .v1l{--h:54px}.tl .a1,.tl .lbls .a1l{--h:40px}
+</style>
+<section class="band tlwrap" aria-label="Timeline">
+  <div class="tl">
+    <div class="tlhead"><span>Sequence</span><span class="tc" id="tcTl">00:00:00:00</span></div>
+    <div class="tlbody">
+      <div class="lbls"><div>TC</div><div>V2</div><div class="v1l">V1</div><div class="a1l">A1</div></div>
+      <div class="lanes" id="lanes" role="slider" tabindex="0" aria-label="Tua reel, dùng phím mũi tên" aria-valuemin="0" aria-valuenow="0">
+        <div class="lane ruler" id="ruler"></div>
+        <div class="lane v2" id="tV2"></div>
+        <div class="lane v1" id="tV1"></div>
+        <div class="lane a1" id="tA1"></div>
+        <div class="ph" id="ph"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec h2{font-size:clamp(32px,4vw,48px);margin-bottom:8px}
+.sub{color:var(--dim);margin:0 0 24px;max-width:60ch}
+.bin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.bin{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media(min-width:1000px){.bin{gap:20px}}
+.card{will-change:transform;display:flex;flex-direction:column;justify-content:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:start;padding:0;transition:transform .25s,border-color .2s,box-shadow .2s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--rec);box-shadow:0 0 0 1px var(--rec),0 10px 30px rgba(0,0,0,.45);outline:none}
+.thumb{position:relative;aspect-ratio:9/16;background:#000 center/cover}
+.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s;pointer-events:none;transform:translateZ(0)}
+.thumb.live video{opacity:1}
+.thumb.live .play{opacity:0}
+.play{transition:opacity .2s}
+.thumb .tc{z-index:2;position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.7);padding:2px 7px;border-radius:4px;font-size:12px}
+.play{position:absolute;inset:0;margin:auto;width:48px;height:48px;border-radius:50%;background:rgba(31,144,224,.92);display:grid;place-items:center}
+.play svg{width:20px;fill:#fff;margin-left:3px}
+.meta{padding:10px 12px 12px}.meta b{display:block;font-size:14px;line-height:1.3}.meta span{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--dim)}
+.slot{border:1px dashed var(--line);border-radius:14px;display:grid;place-items:center;aspect-ratio:9/16;color:var(--dim);font-size:14px;text-align:center;padding:20px}
+.note{font-size:13px;color:var(--dim);margin-top:14px}
+</style>
+<section class="band sec" id="work">
+  <h2 data-i18n="nWork">Dự án</h2>
+  <p class="sub" data-i18n="workSub">Bấm vào dự án để xem trang chi tiết: clip đầy đủ có tiếng và timeline từng lớp.</p>
+  <div class="bin" id="bin"></div>
+</section>
+
+<style>
+.photo{position:relative;width:min(300px,100%);aspect-ratio:4/5;margin:0 0 26px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;display:grid;place-items:center}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 30%;display:none}
+.photo.has img{display:block}
+.photo .ph-empty{display:grid;justify-items:center;gap:10px;color:var(--dim);font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.16em}
+.photo .ph-empty img{position:static;display:block;width:64px;height:64px;opacity:.5;border-radius:14px}
+.photo.has .ph-empty{display:none}
+.photo i{position:absolute;width:22px;height:22px;border:0 solid var(--rec);opacity:.85;pointer-events:none}
+.photo i:nth-of-type(1){top:10px;left:10px;border-width:2px 0 0 2px}.photo i:nth-of-type(2){top:10px;right:10px;border-width:2px 2px 0 0}
+.photo i:nth-of-type(3){bottom:10px;left:10px;border-width:0 0 2px 2px}.photo i:nth-of-type(4){bottom:10px;right:10px;border-width:0 2px 2px 0}
+.about{display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:stretch;border-top:1px solid var(--line)}
+.about .photo{width:100%;height:100%;min-height:360px;aspect-ratio:auto;margin:0}
+.about-body{display:flex;flex-direction:column;justify-content:center}
+.about-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 40px;align-items:start;margin-top:10px;padding-top:22px;border-top:1px solid var(--line)}
+.about-facts .stats{margin:0}
+.about-do h3{margin:4px 0 12px!important}
+.about p{margin:0 0 14px;max-width:62ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.stats{display:flex;gap:28px;margin:0 0 22px}.stats b{display:block;font-size:clamp(40px,5vw,56px);font-stretch:125%;line-height:1;color:var(--rec)}.stats span{font-size:14px;color:var(--dim)}
+.tools li{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:14px}
+.contact{background:var(--rec);color:#fff}
+.contact h2{font-size:clamp(36px,6vw,72px)}
+.clist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:28px}
+.clist a{display:block;background:rgba(0,0,0,.18);border-radius:12px;padding:14px 16px;text-decoration:none;min-height:44px}
+.clist a:hover{background:rgba(0,0,0,.3)}
+.clist small{display:block;font-size:13px;opacity:.8}.clist b{font-size:17px;overflow-wrap:anywhere}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:20px max(5vw,16px) 90px;font-size:13px;color:var(--dim)}
+.fab{position:fixed;left:16px;right:16px;bottom:max(14px,env(safe-area-inset-bottom));z-index:30;justify-content:center;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+@media(max-width:700px){.about{grid-template-columns:minmax(0,1fr)}.about .photo{height:auto;aspect-ratio:4/5;min-height:0;width:min(300px,100%)}.about-facts{grid-template-columns:minmax(0,1fr)}.fab{display:flex}}
+</style>
+<section class="band about" id="about">
+  <figure class="photo" id="aboutPhoto" aria-label="Ảnh profile">
+      <img id="aboutPhotoImg" alt="Hà Văn Trường">
+      <div class="ph-empty"><img src="logo-d1.svg" alt="" width="64" height="64"><span>PROFILE PHOTO</span></div>
+      <i></i><i></i><i></i><i></i>
+    </figure>
+  <div class="about-body">
+    <h2 style="font-size:clamp(32px,4vw,48px);margin-bottom:18px" data-i18n="nAbout">Giới thiệu</h2>
+    <p data-i18n="a1">Mình tin một video hay thắng ở từng khung hình. Cắt sớm một nhịp để người xem không kịp lướt đi, chậm lại một nhịp để cảm xúc kịp chạm tới. Ba năm ngồi trước timeline, mình học được cách nghe nhịp thở của một đoạn phim.</p>
+    <p data-i18n="a2">Một năm cầm máy dạy mình điều phòng dựng không dạy được: footage đẹp bắt đầu từ lúc bấm quay. Mình biết cảnh nào cứu được, cảnh nào nên quay lại, và quay thế nào để hậu kỳ chạy trơn tru.</p>
+    <p data-i18n="a3">TikTok, Reels, Shorts hay một phim giới thiệu thương hiệu, mình đều làm cùng một mục tiêu: để người xem ở lại tới giây cuối cùng.</p>
+    <div class="about-facts">
+      <div class="stats"><div><b>3</b><span data-i18n="sEdit">năm edit</span></div><div><b>1</b><span data-i18n="sShoot">năm quay phim</span></div></div>
+      <div class="about-do">
+        <h3 style="margin:6px 0 12px;font-size:15px;color:var(--dim);font-weight:600" data-i18n="doTitle">Mình làm</h3>
+        <ul class="tools"><li data-i18n="t1">Video ngắn</li><li data-i18n="t2">Video dài</li><li data-i18n="t3">Quảng cáo</li><li data-i18n="t4">Quay phim</li><li>Motion text</li><li>Color</li><li>Sound design</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band contact" id="contact">
+  <h2 data-i18n="cH">Có dự án cần dựng?</h2>
+  <p style="margin:12px 0 0;max-width:48ch" data-i18n="cP">Gửi brief cho mình, mình phản hồi trong ngày.</p>
+  <div class="clist">
+    <a href="mailto:truonghv.editor@gmail.com"><small>Email</small><b>truonghv.editor@gmail.com</b></a>
+    <a href="https://zalo.me/0333303595"><small>Zalo</small><b>0333 303 595</b></a>
+    <a href="https://www.facebook.com/truonglo0706/" target="_blank" rel="noopener"><small>Facebook</small><b>@truongeditor</b></a>
+    <a href="https://www.tiktok.com/@trwglor076" target="_blank" rel="noopener"><small>TikTok</small><b>@trwglor076</b></a>
+  </div>
+</section>
+<footer><span>© 2026 Hà Văn Trường</span><span class="tc">END OF SEQUENCE</span></footer>
+<a class="cta fab" href="#contact" data-i18n="ctaHire">Liên hệ làm việc</a>
+
+<style>
+.viewer{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:56px 12px 12px}
+.viewer.open{display:flex}
+.viewer video{max-width:100%;max-height:100%;aspect-ratio:9/16;border-radius:10px;background:#000}
+.vx{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:22px;cursor:pointer}
+.vt{position:absolute;top:18px;left:16px;font-weight:700;right:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Xem video">
+  <span class="vt" id="vTitle"></span>
+  <button class="vx" id="vClose" aria-label="Đóng">×</button>
+  <video id="vVid" controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline></video>
+</div>
+
+<style>
+.cbadge{position:absolute;top:8px;left:8px;z-index:2;font:600 10px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;padding:5px 7px;border-radius:4px;background:var(--rec);color:#fff}
+.cbadge::after{content:"Chi tiết"}html[lang=en] .cbadge::after{content:"Case study"}
+.cs{position:fixed;inset:0;z-index:48;background:var(--bg);display:none;overflow:auto;overscroll-behavior:contain}
+.cs.open{display:block}
+.cs-bar{position:sticky;top:0;z-index:3;height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 16px 0 24px;background:var(--bg);border-bottom:1px solid var(--line)}
+.cs-bt{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-bar .vx{position:static;flex:none}
+.cs-in{max-width:1120px;margin:0 auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px;align-items:start}
+.cmp{position:relative;aspect-ratio:9/16;width:min(100%,calc((100vh - 220px)*9/16));margin:0 auto;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line);touch-action:pan-y;user-select:none}
+.cmp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cs-ctl{display:flex;align-items:center;gap:8px;margin:12px auto 0;width:min(100%,calc((100vh - 220px)*9/16))}
+.cs-ctl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.cs-ctl button:hover{border-color:var(--rec)}
+.cs-ctl svg{width:18px;height:18px;fill:currentColor;stroke:currentColor;stroke-width:0}
+.cs-ctl .tc{margin-inline-start:auto;font-size:13px;color:var(--dim)}
+.cs-chip{display:inline-block;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;border-radius:5px;border:1px solid var(--line);color:var(--rec)}
+.cs-r h2{margin:14px 0 20px;font-size:clamp(26px,3.4vw,40px);line-height:1.1}
+.cs-dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0;border-top:1px solid var(--line);margin:0 0 30px}
+.cs-dl dt,.cs-dl dd{margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cs-dl dt{color:var(--dim)}.cs-dl dd.soon{color:var(--dim);font-style:italic}
+.cs-tl{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.cs-tlh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+.cs-lanes{position:relative;padding:8px 0 10px;cursor:pointer;touch-action:none}
+.cs-trk{display:grid;grid-template-columns:30px 30px minmax(0,1fr);align-items:center;height:36px;padding-right:12px}
+.eye{width:24px;height:24px;margin:0 auto;border:0;border-radius:6px;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.eye:hover{background:rgba(255,255,255,.08)}.eye svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cs-trk.off .eye{color:var(--dim)}.cs-trk.off .lane{opacity:.28;filter:grayscale(.7)}
+.cs-trk .lane{transition:opacity .2s}
+.seg.v2c{background:#d9822b}.seg.v3{background:var(--v2)}
+.lane.empty{border:1px dashed var(--line);display:flex;align-items:center;padding:0 10px;font-size:11px;color:var(--dim);font-style:italic}
+.cmp.v1off #csVid{opacity:0}
+.cs-trk>i{font:600 10px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--dim);text-align:center;font-style:normal}
+.cs-trk .lane{height:26px;position:relative;border-radius:5px}
+.cs-trk .seg{position:absolute;inset:0;border-radius:5px;display:flex;align-items:center;padding:0 10px;font:600 11px/1 "Archivo",sans-serif;color:#fff}
+.seg.v1{background:var(--v1)}.seg.v2{background:var(--v2)}
+.cs-trk .wave{display:flex;align-items:center;gap:1px;background:rgba(31,158,116,.18);border-radius:5px;padding:0 4px}
+.wave i{flex:1;background:var(--a1);border-radius:2px;min-height:3px}
+.cs-pl{position:absolute;left:60px;right:12px;top:0;bottom:0;pointer-events:none}
+.cs-ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--rec);left:0}
+.cs-ph::before{content:"";position:absolute;top:0;left:50%;width:10px;height:10px;margin-left:-5px;background:var(--rec);clip-path:polygon(0 0,100% 0,50% 100%)}
+@media(max-width:820px){.cs-in{grid-template-columns:minmax(0,1fr);gap:24px;padding:20px 16px 40px}.cmp,.cs-ctl{width:min(100%,calc((100vh - 240px)*9/16))}.cs-dl{grid-template-columns:100px minmax(0,1fr)}}
+</style>
+<div class="cs" id="cs" role="dialog" aria-modal="true" aria-labelledby="csBt">
+  <div class="cs-bar"><span class="cs-bt" id="csBt"></span><button class="vx" id="csClose" aria-label="Đóng">×</button></div>
+  <div class="cs-in">
+    <div class="cs-l">
+      <div class="cmp" id="cmp">
+        <video id="csVid" playsinline loop preload="auto" controlsList="nodownload" disablePictureInPicture></video>
+      </div>
+      <div class="cs-ctl">
+        <button id="csPlay" type="button"></button><button id="csMute" type="button"></button><button id="csFull" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM18 15h2v5h-5v-2h3zM4 15h2v3h3v2H4z"/></svg></button>
+        <span class="tc" id="csTime">00:00 / 00:05</span>
+      </div>
+    </div>
+    <div class="cs-r">
+      <span class="cs-chip" id="csType"></span>
+      <h2 id="csTitle"></h2>
+      <dl class="cs-dl" id="csDl"></dl>
+      <div class="cs-tl">
+        <div class="cs-tlh"><span data-cs="tl"></span><span class="tc" id="csTc">00:00:00:00</span></div>
+        <div class="cs-lanes" id="csLanes">
+          <div id="csTrks"></div>
+          <div class="cs-pl"><div class="cs-ph" id="csPh"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest("video,.thumb,.cmp,.viewer,.stage"))e.preventDefault()});
+{
+const FPS=30;
+const clips=[
+ {src:"media/hoat-chat-vit-c.mp4",poster:"media/hoat-chat-vit-c.jpg",name:{vi: "ORIBE — Hoạt chất Vitamin C Niosome", "en": "ORIBE — Vitamin C Niosome explained"},client:"ORIBE",type:{vi: "Video kiến thức", "en": "Educational"},role:{vi:"Edit · Motion text",en:"Edit · Motion text"},dur:5.0,full:"media/full-hoat-chat-vit-c.mp4",fullDur:51.36,
+  wave:[.0,.05,.05,.11,.02,.02,.04,.25,.09,.03,.5,.71,1.0,.31,.35,.15,.47,.67,.49,.31,.45,.37,.24,.46,.26,.16,.35,.31,.29,.44,.45,.39,.51,.43,.27,.38,.34,.4,.4,.35,.24,.4,.31,.04,.25,.09,.03,.21,.31,.17,.68,.66,.27,.09,.15,.25,.28,.05,.16,.05],fullWave:[0,0.04,0.07,0.1,0.02,0.01,0.02,0.14,0.05,0.03,0.18,0.62,0.68,0.29,0.28,0.1,0.19,0.77,0.52,0.33,0.44,0.39,0.13,0.25,0.28,0.13,0.29,0.19,0.11,0.4,0.32,0.18,0.45,0.47,0.3,0.28,0.24,0.25,0.44,0.35,0.21,0.43,0.2,0.02,0.16,0.07,0.04,0.1,0.18,0.05,0.64,0.58,0.22,0.06,0.13,0.27,0.39,0.07,0.36,0.28,0.32,0.09,0.22,0.04,0.39,0.32,0.26,0.06,0.03,0.46,0.4,0.05,0.4,0.31,0.21,0.16,0.1,0.15,0.15,0.27,0.24,0.17,0.04,0.24,0.29,0.25,0.45,0.62,0.2,0.11,0.03,0.04,0.52,0.57,0.06,0.51,0.29,0.48,0.54,0.16,0.55,0.29,0.43,0.44,0.17,0.03,0.15,0.32,0.17,0.36,0.21,0.29,0.33,0.34,0.18,0.11,0.26,0.1,0.26,0.45,0.25,0.28,0.04,0.36,0.38,0.46,0.42,0.13,0.04,0.04,0.07,0.58,0.39,0.35,0.51,0.2,0.12,0.02,0.54,0.5,0.22,0.07,0.08,0.07,0.15,0.12,0.02,0.44,0.43,0.39,0.37,0.48,0.2,0.24,0.21,0.45,0.67,0.16,0.03,0.03,0.32,0.24,0.28,0.03,0.51,0.2,0.13,0.31,0.31,0.16,0.14,0.05,0.2,0.36,0.1,0.22,0.37,0.28,0.12,0.26,0.12,0.25,0.17,0.04,0.12,0.2,0.2,0.28,0.35,0.06,0.56,0.77,0.31,0.07,0.43,0.66,0.2,0.74,0.46,0.64,0.65,0.32,0.55,0.28,0.37,0.39,0.27,0.17,0.27,0.23,0.05,0.2,0.4,0.52,0.25,0.55,0.65,0.22,0.1,0.04,0.03,0.37,0.28,0.43,0.31,0.06,0.45,0.35,0.07,0.41,0.2,0.15,0.79,0.6,0.09,0.1,0.27,0.23,0.39,0.1,0.26,0.35,0.19,0.2,0.02,0.17,0.2,0.25,0.03,0.35,0.42,0.24,0.04,0.02,0.22,0.27,0.08,0.36,0.44,0.25,0.17,0.36,0.38,0.46,0.22,0.03,0.25,0.07,0.3,0.2,0.19,0.07,0.13,0.08,0.19,0.19,0.15,0.18,0.27,0.32,0.15,0.02,0.03,0.04,0.04,0.33,0.33,0.4,0.43,0.46,0.38,0.39,0.38,0.27,0.17,0.23,0.12,0.32,0.19,0.32,0.26,0.04,0.4,0.41,0.16,0.2,0.12,0.36,0.28,0.06,0.37,0.29,0.23,0.04,0.17,0.63,0.25,0.38,0.41,0.19,0.28,0.12,0.55,0.35,0.12,0.42,0.31,0.07,0.48,0.35,0.16,0.18,0.15,0.21,0.08,0.32,0.08,0.02,0.02,0.03,0.18,0.71,0.39,0.9,0.29,0.37,0.29,0.42,0.21,0.22,0.15,0.21,0.19,0.16,0.12,0.17,0.14,0.11,0.07,0.22,0.28,0.1,0.08,0.06,0.18,0.05,0.15,0.31,0.33,0.2,0.09,0.22,0.17,0.23,0.07,0.02,0.02,0.02,0.01,0.26,0.38,0.21,0.27,0.32,0.51,0.42,0.42,0.44,0.09,0.24,0.34,0.33,0.16,0.07,0.27,0.24,0.18,0.25,0.09,0.43,0.24,0.34,0.05,0.42,0.24,0.3,0.33,0.46,0.39,0.33,0.27,0.28,0.33,0.39,0.24,0.06,0.07,0.24,0.36,0.29,0.17,0.35,0.37,0.47,0.39,0.29,0.49,0.36,0.14,0.02,0.22,0.02,0.25,0.21,0.17,0.21,0.28,0.38,0.32,0.11,0.06,0.26,0.24,0.09,0.16,0.16,0.17,0.22,0.15,0.2,0.33,0.14,0.32,0.1,0.4,0.33,0.14,0.02,0.01,0.14,0.27,0.33,0.31,0.25,0.3,0.31,0.47,0.36,0.13,0.18,0.13,0.03,0.34,0.18,0.46,0.6,0.31,0.37,0.42,0.4,0.22,0.38,0.32,0.27,0.48,0.35,0.28,0.09,0.35,0.25,0.24,0.2,0.09,0.05,0.64,0.27,0.59,0.72,0.24,0.26,0.13,0.19,0.16,0.31,0.3,0.19,0.14,0.26,0.14,0.15,0.1,0.3,0.22,0.42,0.32,0.05,0.26,0.33,0.42,0.41,0.18,0.03,0.47,0.27,0.12,0.02,0.12,0.18,0.35,0.24,0.33,0.11,0.49,0.31,0.14,0.19,0.17,0.24,0.2,0.37,0.16,0.32,0.18,0.27,0.24,0.41,0.32,0.24,0.04,0.01,0.01,0.03,0.7,0.28,0.3,0.47,0.21,0.35,0.39,0.26,0.3,0.12,0.06,0.08,0.35,0.17,0.31,0.37,0.23,0.35,0.34,0.09,0.32,0.3,0.43,0.43,0.33,0.34,0.45,0.26,0.04,0.02,0.01,0.65,0.65,0.24,0.9,0.54,0.83,0.79,0.54,0.31,0.55,0.39,0.53,0.19,0.36,0.05,0.24,0.27,0.48,0.58,0.98,0.27,0.5,0.2,1,0.9,0.34,0.1,0.07,0.05,0.03,0.02,0.01,0]},
+ {src:"media/t5v12.mp4",poster:"media/t5v12.jpg",name:{vi: "ORIBE × Hoa hậu Thế giới Việt Nam 2025", "en": "ORIBE × Miss World Vietnam 2025"},client:"ORIBE",type:{vi: "Quảng cáo cùng KOL", "en": "Ambassador ad"},role:{vi:"Edit · Motion text",en:"Edit · Motion text"},dur:5.0,full:"media/full-t5v12.mp4",fullDur:41.4,
+  wave:[.02,.06,.43,.51,.7,.64,.38,.32,.12,.1,.2,.66,.69,.56,.13,.68,.42,.1,.47,.32,.88,.52,.12,.59,.34,.22,.48,.65,.38,.85,.58,.29,.61,.34,.29,.84,.73,.58,.08,.06,.05,.65,.58,.78,.5,.86,.56,.48,.44,1.0,.91,.12,.1,.57,.08,.62,.1,.23,.2,.05],fullWave:[0.01,0.02,0.25,0.43,0.58,0.47,0.36,0.31,0.08,0.07,0.13,0.49,0.39,0.42,0.09,0.39,0.38,0.09,0.36,0.17,0.49,0.28,0.08,0.31,0.23,0.19,0.23,0.48,0.27,0.54,0.45,0.18,0.3,0.23,0.09,0.62,0.57,0.43,0.06,0.04,0.03,0.47,0.3,0.39,0.36,0.53,0.33,0.26,0.44,0.42,0.72,0.11,0.04,0.41,0.05,0.44,0.06,0.21,0.38,0.35,0.53,0.43,0.39,0.22,0.59,0.44,0.32,0.12,0.04,0.3,0.66,0.57,0.75,0.5,0.16,0.45,0.36,0.11,0.37,0.37,0.21,0.41,0.84,0.96,0.76,0.51,0.46,0.45,0.43,0.24,0.33,0.54,0.26,0.46,0.51,0.26,0.37,0.23,0.4,0.47,0.47,0.3,0.67,0.45,0.46,0.78,0.46,0.35,0.94,0.66,0.55,0.87,0.61,0.38,0.35,0.72,0.26,0.83,0.62,0.42,0.16,0.24,0.52,0.53,0.8,0.5,0.38,0.4,0.36,0.62,0.5,0.62,0.37,0.38,0.25,0.39,0.51,0.41,0.56,0.48,0.18,0.35,0.55,0.53,0.38,0.41,0.23,0.49,0.46,0.44,0.29,0.49,0.53,0.69,0.57,0.64,0.31,0.23,0.22,0.31,0.6,0.37,0.52,0.4,0.45,0.5,0.52,0.58,0.48,0.37,0.5,0.41,0.58,0.53,0.4,0.47,0.32,0.51,0.48,0.39,0.94,0.52,0.38,0.42,0.47,0.48,0.27,0.41,0.33,0.45,0.5,0.35,0.39,0.21,0.27,0.45,0.44,0.7,0.27,0.22,0.21,0.28,0.65,0.48,0.56,0.26,0.34,0.45,0.47,0.55,0.43,0.38,0.34,0.54,0.55,0.59,0.33,0.43,0.47,0.36,0.44,0.49,0.4,0.26,0.53,0.5,0.39,0.51,0.45,0.36,0.52,0.44,0.55,0.54,0.49,0.57,0.42,0.14,0.32,0.41,0.55,0.07,0.51,0.54,0.42,0.5,0.41,0.24,0.55,0.41,0.43,0.54,0.53,0.22,0.48,0.4,0.73,0.6,0.21,0.42,0.56,0.99,0.48,0.71,0.66,0.37,0.41,0.57,0.7,0.62,0.42,0.22,0.19,0.19,0.53,0.46,0.56,0.54,0.65,0.48,0.14,0.39,0.13,0.33,0.42,0.37,0.56,0.33,0.3,0.47,0.21,0.57,0.67,0.33,0.07,0.2,0.24,0.38,0.71,0.41,0.31,0.38,0.21,0.59,0.72,0.7,0.23,0.43,0.28,0.3,0.45,0.81,0.4,0.36,0.66,0.25,0.59,0.35,0.2,0.06,0.06,0.06,0.58,0.42,0.7,0.38,0.55,0.4,0.28,0.61,0.49,0.5,0.86,0.44,0.68,0.56,0.28,0.26,0.24,0.47,0.39,0.39,0.33,0.32,0.28,0.35,0.48,0.98,0.62,0.22,0.21,0.33,0.63,0.6,0.36,0.39,0.36,0.34,0.51,0.48,0.24,0.34,0.38,0.56,0.39,0.67,0.18,0.51,0.6,0.43,0.43,0.74,0.38,0.63,0.33,0.43,0.77,0.55,0.35,0.41,0.46,0.71,0.59,0.56,0.52,0.52,0.57,0.3,0.4,0.44,0.21,0.44,0.43,0.38,0.61,0.47,0.69,0.64,0.48,0.49,0.54,0.56,0.15,0.68,0.68,0.88,0.44,0.68,0.48,0.26,0.06,0.43,0.39,0.61,0.35,0.22,0.66,0.37,0.56,0.57,0.53,0.39,0.45,0.49,0.54,0.63,0.34,0.47,0.71,0.39,0.55,0.71,0.41,0.45,0.31,0.64,0.51,0.54,0.53,0.59,0.3,0.13,0.33,0.4,0.48,0.77,0.49,0.94,0.5,0.51,0.39,0.71,0.36,0.49,0.66,1,0.37,0.5,0.39,0.26,0.37,0.4,0.43,0.48,0.62,0.85,0.52,0.69,0.56,0.51,0.66,0.37,0.38,0.41,0.7,0.37,0.78,0.75,0.46,0.69,0.73,0.79,0.77,0.51,0.36,0.31,0.16,0.17,0.16,0.11,0.16,0.16,0.1,0.07,0.05,0.04,0.03]},
+ {src:"media/tet-chong-nang.mp4",poster:"media/tet-chong-nang.jpg",name:{vi: "ORIBE — Tết đừng quên chống nắng", "en": "ORIBE — Don't skip sunscreen this Tết"},client:"ORIBE",type:{vi: "Video tình huống", "en": "Skit"},role:{vi:"Edit · Motion text",en:"Edit · Motion text"},dur:5.0,full:"media/full-tet-chong-nang.mp4",fullDur:40.51,
+  wave:[.04,.02,.05,.82,.84,.54,.64,.41,.18,.69,.56,.58,.48,.83,.38,.42,.28,.42,.24,.66,.6,.49,.09,.05,.87,.26,.07,.03,.03,.05,.04,.04,.47,.8,.64,.5,.47,.56,.62,.3,.33,.55,.58,.49,.29,.31,.18,1.0,.65,.24,.36,.82,.33,.46,.81,.41,.37,.3,.07,.04],fullWave:[0.04,0.01,0.05,0.38,0.91,0.57,0.63,0.38,0.13,0.91,0.32,0.46,0.27,0.49,0.31,0.38,0.26,0.45,0.23,0.61,0.88,0.35,0.08,0.05,0.03,0.3,0.06,0.03,0.02,0.06,0.04,0.03,0.4,0.91,0.82,0.49,0.53,0.42,0.71,0.22,0.34,0.51,0.56,0.42,0.16,0.33,0.12,0.55,0.63,0.29,0.31,0.76,0.41,0.17,0.75,0.44,0.3,0.46,0.24,0.32,0.43,0.73,0.26,0.05,0.01,0.02,0.06,0.05,0.03,0.05,0.06,0.58,0.68,0.97,0.46,0.81,0.79,0.34,0.73,0.42,0.8,0.29,0.55,0.56,0.51,0.52,0.63,0.86,0.83,0.51,0.09,0.05,0.05,0.1,0.81,0.69,0.16,0.75,0.2,0.44,0.34,0.25,0.22,0.51,0.2,0.58,0.62,0.32,0.07,0.31,0.62,0.21,0.64,0.71,0.48,0.41,0.64,0.32,0.05,0.07,0.08,0.71,0.76,0.19,0.38,0.19,0.25,0.18,0.36,0.43,0.77,0.5,0.15,0.05,0.04,0.69,0.6,0.35,0.63,0.63,0.27,0.63,0.13,0.51,0.54,0.72,0.71,0.29,0.06,0.04,0.33,0.74,0.21,0.29,0.38,0.33,0.39,0.18,0.57,1,0.19,0.03,0.05,0.07,0.35,0.92,0.55,0.66,0.42,0.67,0.13,0.55,0.08,0.84,0.15,0.76,0.28,0.47,0.43,0.38,0.69,0.55,0.29,0.06,0.37,0.54,0.4,0.38,0.56,0.32,0.7,0.25,0.06,0.6,0.44,0.65,0.26,0.34,0.22,0.71,0.46,0.27,0.05,0.2,0.5,0.05,0.74,0.61,0.82,0.11,0.03,0.55,0.26,0.5,0.14,0.4,0.27,0.22,0.56,0.16,0.57,0.53,0.27,0.48,0.51,0.42,0.38,0.05,0.01,0.05,0.67,0.72,0.1,0.72,0.4,0.45,0.44,0.45,0.61,0.32,0.59,0.35,0.5,0.36,0.28,0.62,0.56,0.14,0.05,0.54,0.36,0.11,0.75,0.67,0.23,0.06,0.44,0.4,0.27,0.27,0.27,0.42,0.27,0.83,0.86,0.27,0.05,0.05,0.02,0.06,0.1,0.1,0.11,0.1,0.14,0.1,0.12,0.08,0.03,0.18,0.38,0.19,0.19,0.8,0.99,0.62,0.47,0.44,0.32,0.65,0.44,0.19,0.77,0.09,0.4,0.52,0.19,0.4,0.29,0.65,0.89,0.34,0.04,0.59,0.15,0.57,0.44,0.34,0.79,0.65,0.14,0.02,0.02,0.54,0.76,0.69,0.98,0.32,0.04,0.03,0.25,0.57,0.06,0.77,0.1,0.38,0.53,0.52,0.57,0.16,0.21,0.47,0.4,0.55,0.92,0.49,0.43,0.33,0.4,0.49,0.32,0.49,0.72,0.35,0.06,0.07,0.05,0.74,0.42,0.79,0.41,0.64,0.96,0.46,0.43,0.83,0.46,0.36,0.2,0.47,0.42,0.46,0.52,0.54,0.36,0.06,0.63,0.42,0.87,0.84,0.44,0.08,0.06,0.05,0.15,0.71,0.8,0.74,0.27,0.59,0.48,0.42,0.26,0.32,0.29,0.22,0.43,0.69,0.33,0.63,0.8,0.59,0.08,0.04,0.2,0.28,0.29,0.54,0.17,0.28,0.7,0.21,0.07,0.39,0.14,0.48,0.53,0.62,0.54,0.73,0.38,0.04,0.05,0.07,0.6,0.99,0.41,0.68,0.44,0.77,0.61,0.51,0.78,0.23,0.79,0.7,0.57,0.77,0.74,0.63,0.67,0.46,0.65,0.8,0.79,0.13,0.38,0.8,0.34,0.41,0.83,0.78,0.44,0.34,0.71,0.26,0.66,0.66,0.39,0.07,0.04,0.07,0.06,0.77,0.8,0.17,0.96,0.8,0.96,0.88,0.71,0.53,0.6,0.68,0.25,0.71,0.24,0.48,0.11,0.75,0.31,0.54,0.72,0.53,0.3,0.46,0.18,0.67,0.23,0.6,0.66,0.22,0.12,0.12,0.07,0.04]},
+ {src:"media/ctkm-2905.mp4",gainDb:-5,poster:"media/ctkm-2905.jpg",name:{vi: "ORIBE — Mua 1 tặng 1", "en": "ORIBE — Buy 1, get 1 free"},client:"ORIBE",type:{vi: "Video khuyến mãi", "en": "Promo ad"},role:{vi:"Edit · Motion text",en:"Edit · Motion text"},dur:5.0,full:"media/full-ctkm-2905.mp4",fullDur:21.27,
+  wave:[.14,.04,.29,.14,.09,.13,.1,.09,.02,.27,.26,.03,.34,.23,.21,.08,.87,.61,.34,.74,.45,.79,.64,.9,.74,.51,.53,.43,.79,.93,.99,.76,.39,.63,.63,.44,.85,.58,.37,.38,.54,.49,.41,1.0,.81,.42,.34,.11,.23,.09,.89,.76,.68,.64,.34,.59,.56,.65,.21,.09],fullWave:[0.09,0.03,0.18,0.13,0.09,0.1,0.1,0.04,0.01,0.23,0.19,0.02,0.15,0.21,0.16,0.04,0.78,0.54,0.19,0.41,0.23,0.44,0.26,1,0.67,0.47,0.35,0.24,0.66,0.66,0.7,0.54,0.34,0.51,0.51,0.41,0.68,0.55,0.34,0.13,0.48,0.43,0.41,0.75,0.71,0.35,0.12,0.07,0.17,0.06,0.86,0.74,0.58,0.5,0.32,0.42,0.56,0.79,0.55,0.42,0.34,0.58,0.5,0.41,0.79,0.5,0.1,0.35,0.48,0.35,0.33,0.88,0.68,0.52,0.41,0.23,0.27,0.57,0.85,0.63,0.56,0.43,0.28,0.63,0.73,0.63,0.51,0.32,0.54,0.48,0.39,0.7,0.59,0.31,0.21,0.46,0.42,0.38,0.76,0.66,0.29,0.09,0.06,0.14,0.05,0.96,0.77,0.42,0.41,0.51,0.42,0.3,0.86,0.67,0.54,0.37,0.4,0.42,0.41,0.88,0.44,0.09,0.58,0.49,0.36,0.6,0.72,0.62,0.51,0.5,0.19,0.53,0.7,0.75,0.57,0.44,0.34,0.37,0.62,0.72,0.62,0.5,0.28,0.54,0.49,0.38,0.77,0.53,0.2,0.27,0.39,0.35,0.37,0.88,0.61,0.22,0.12,0.05,0.17,0.17,0.95,0.71,0.52,0.38,0.25,0.55,0.55,0.8,0.52,0.36,0.46,0.53,0.43,0.59,0.68,0.39,0.07,0.43,0.47,0.21,0.65,0.8,0.63,0.46,0.33,0.26,0.21,0.78,0.75,0.56,0.46,0.3,0.43,0.64,0.77,0.56,0.49,0.34,0.54,0.48,0.38,0.8,0.55,0.16,0.28,0.33,0.35,0.39,0.89,0.55,0.19,0.09,0.06,0.14,0.27,0.95,0.62,0.28,0.5,0.45,0.38,0.57,0.81,0.57,0.45,0.37,0.39,0.54,0.7,0.61,0.31,0.19,0.65,0.46,0.34,0.73,0.7,0.54,0.51,0.43,0.4,0.28,0.88,0.76,0.54,0.47,0.36,0.57,0.62,0.71,0.51,0.31,0.2,0.2,0.07]}
+];
+let off=0;clips.forEach(c=>{c.start=off;off+=c.dur});
+/* per-clip loudness trim in dB (playback only, the files are untouched); the timeline waveform follows it */
+/* four projects, one per type, each with its own case-study page (layers timeline + brief / result, filled in later) */
+clips.forEach(c=>c.case={brief:null,result:null});
+const vol=i=>Math.pow(10,(clips[i].gainDb||0)/20);
+clips.forEach(c=>{if(c.gainDb){const k=Math.pow(10,c.gainDb/20);c.wave=c.wave.map(w=>+(w*k).toFixed(3));if(c.fullWave)c.fullWave=c.fullWave.map(w=>+(w*k).toFixed(3))}});
+const TOTAL=off;
+const $=id=>document.getElementById(id);
+/* sound effects, generated with Web Audio (no files). Browsers keep audio locked until the visitor interacts,
+   so a sound only plays if the context is already running; nothing is ever queued for later. */
+const sfx=(()=>{const AC=window.AudioContext||window.webkitAudioContext;let ac=null;
+  const get=()=>{if(!AC)return null;if(!ac){try{ac=new AC()}catch(e){return null}}return ac};
+  const live=()=>{const c=get();return c&&c.state==="running"?c:null};
+  const noise=(c,d)=>{const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s};
+  const clap=()=>{const c=live();if(!c)return;const t=c.currentTime,out=c.createGain();out.gain.value=.5;out.connect(c.destination);
+    const n=noise(c,.14),f=c.createBiquadFilter(),g=c.createGain();f.type="bandpass";f.frequency.value=2300;f.Q.value=.7;
+    g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);n.connect(f);f.connect(g);g.connect(out);n.start(t);
+    const o=c.createOscillator(),og=c.createGain();o.type="triangle";o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(70,t+.13);
+    og.gain.setValueAtTime(.85,t);og.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(og);og.connect(out);o.start(t);o.stop(t+.2)};
+  const unlock=()=>{const c=get();if(c&&c.state==="suspended")c.resume().catch(()=>{})};
+  ["pointerdown","keydown","touchstart"].forEach(n=>addEventListener(n,unlock,{passive:true,capture:true}));
+  const api={clap};get();unlock();return api})();
+window.__sfx=sfx;
+let L="vi";const T=o=>o&&typeof o==="object"?o[L]:o;
+const DICT={
+ vi:{nWork:"Dự án",nAbout:"Giới thiệu",nContact:"Liên hệ",h1:"Cắt để người xem ở lại tới khung hình cuối",
+  lead:"Mình là Hà Văn Trường, cứ gọi Trường. 3 năm làm editor, thêm 1 năm cầm máy quay. Từ clip ngắn vài chục giây đến video dài, mình kể chuyện bằng nhịp cắt, âm thanh và màu.",
+  ctaHire:"Liên hệ làm việc",ctaWork:"Xem dự án",lClient:"Khách hàng",lType:"Loại",lRole:"Vai trò",lFrame:"Khung hình",lDur:"Thời lượng",lPos:"Vị trí",
+  workSub:"Bấm vào dự án để xem trang chi tiết: clip đầy đủ có tiếng và timeline từng lớp.",
+  a1:"Mình tin một video hay thắng ở từng khung hình. Cắt sớm một nhịp để người xem không kịp lướt đi, chậm lại một nhịp để cảm xúc kịp chạm tới. Ba năm ngồi trước timeline, mình học được cách nghe nhịp thở của một đoạn phim.",
+  a2:"Một năm cầm máy dạy mình điều phòng dựng không dạy được: footage đẹp bắt đầu từ lúc bấm quay. Mình biết cảnh nào cứu được, cảnh nào nên quay lại, và quay thế nào để hậu kỳ chạy trơn tru.",
+  a3:"TikTok, Reels, Shorts hay một phim giới thiệu thương hiệu, mình đều làm cùng một mục tiêu: để người xem ở lại tới giây cuối cùng.",
+  sEdit:"năm edit",sShoot:"năm quay phim",doTitle:"Mình làm",t1:"Video ngắn",t2:"Video dài",t3:"Quảng cáo",t4:"Quay phim",
+  cH:"Có dự án cần dựng?",cP:"Gửi brief cho mình, mình phản hồi trong ngày.",cNote:"Thông tin liên hệ bên dưới đang là nội dung tạm.",watch:"Xem"},
+ en:{nWork:"Work",nAbout:"About",nContact:"Contact",h1:"Cuts that keep people watching to the last frame",
+  lead:"I'm Hà Văn Trường, just call me Trường. Three years as an editor, plus one year behind the camera. From 15-second clips to long-form video, I tell stories through pacing, sound and color.",
+  ctaHire:"Work with me",ctaWork:"See projects",lClient:"Client",lType:"Format",lRole:"Role",lFrame:"Frame",lDur:"Duration",lPos:"Position",
+  workSub:"Tap a project for its page: the full clip with sound and a layered timeline.",
+  a1:"I believe a great video is won frame by frame. Cut a beat early so nobody has time to scroll away, linger a beat longer so the feeling can land. Three years at the timeline taught me to hear the breathing of a piece of film.",
+  a2:"A year behind the camera taught me what the edit bay never could: great footage starts the moment you press record. I know which shots can be saved, which should be reshot, and how to shoot so post-production runs smoothly.",
+  a3:"TikTok, Reels, Shorts or a brand film, I chase the same goal: keep people watching until the very last second.",
+  sEdit:"years editing",sShoot:"year behind the camera",doTitle:"What I do",t1:"Short-form",t2:"Long-form",t3:"Commercials",t4:"Camera work",
+  cH:"Got something to cut?",cP:"Send me your brief, I'll reply the same day.",cNote:"The contact details below are placeholders for now.",watch:"Watch"}};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]);
+const tc=t=>{t=Math.max(0,t);const f=Math.floor(t*FPS),p=n=>String(n).padStart(2,"0");return p(Math.floor(f/(FPS*3600)))+":"+p(Math.floor(f/(FPS*60))%60)+":"+p(Math.floor(f/FPS)%60)+":"+p(f%FPS)};
+const pct=t=>(t/TOTAL*100)+"%";
+
+/* timeline */
+let r="";const TK=TOTAL>60?2:1,LB=TOTAL>60?10:5;for(let s=0;s<=TOTAL;s+=TK){r+=`<i style="left:${pct(s)}"></i>`;if(s%LB===0&&s<TOTAL-(TK>1?10:3))r+=`<span class="tc" style="left:${pct(s)}">${tc(s).slice(3,8)}</span>`}
+$("ruler").innerHTML=r;
+$("tV2").innerHTML=clips.map((c,i)=>`<div class="clip" data-i="${i}" style="left:${pct(c.start+.6)};width:calc(${pct(c.dur-1.2)})">T · ${esc(c.client)}</div>`).join("");
+const drawV1=()=>{$("tV1").innerHTML=clips.map((c,i)=>`<div class="clip${i===cur?" on":""}" data-i="${i}" style="left:${pct(c.start)};width:${pct(c.dur)};background-image:url('${esc(c.poster)}')">${esc(T(c.name))}</div>`).join("")};
+$("tA1").innerHTML=clips.map((c,i)=>{const n=c.wave.length,b=c.wave.map((v,k)=>`<rect x="${k}" y="${(1-v)*20}" width=".6" height="${v*40}"/>`).join("");
+  return `<div class="clip" data-i="${i}" style="left:${pct(c.start)};width:${pct(c.dur)}"><svg viewBox="0 0 ${n} 40" preserveAspectRatio="none" fill="#3fd3a0">${b}</svg></div>`}).join("");
+$("lanes").setAttribute("aria-valuemax",Math.round(TOTAL));
+
+/* program monitor: two decks, slide transition with horizontal motion blur */
+const A=$("prog"),B=$("prog2"),stage=$("stage"),mb=$("mbg"),RM=matchMedia("(prefers-reduced-motion: reduce)");
+let v=A,cur=-1,playing=false,busy=0,autoFor=-1;drawV1();
+const insp=()=>{const c=clips[cur];if(!c)return;$("iName").textContent=T(c.name);$("iClient").textContent=c.client;$("iType").textContent=T(c.type);$("iRole").textContent=T(c.role);$("iDur").textContent=tc(c.dur)};
+const mark=i=>{cur=i;autoFor=-1;insp();if(typeof scheduleWarm==="function")scheduleWarm();document.querySelectorAll(".lanes .clip").forEach(el=>el.classList.toggle("on",+el.dataset.i===i))};
+const prep=(el,i,at,cb)=>{if(el.dataset.clip!==String(i)){el.dataset.clip=i;el.src=clips[i].src;el.poster=clips[i].poster;el.volume=vol(i)}
+  const go=()=>{try{if(Math.abs(el.currentTime-at)>.04)el.currentTime=at}catch(e){}cb&&cb()};if(el.readyState>=1)go();else el.addEventListener("loadedmetadata",go,{once:true})};
+const load=(i,at=0)=>{if(i!==cur){mark(i);if(!drag)setTimeout(preloadNext,0)}prep(v,i,at,()=>{if(playing)v.play().catch(()=>{playing=false;icon()})})};
+let deckWarm=false; /* the second deck only starts downloading once the visitor is on the page */
+const preloadNext=()=>{if(!deckWarm)return;const h=v===A?B:A;if(!busy)prep(h,(cur+1)%clips.length,0)};
+const ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+const slideTo=(i,dir=1)=>{
+  if(busy||RM.matches){load(i,0);return}
+  busy=1;const old=v,nx=v===A?B:A;let started=false;
+  nx.style.transform=`translateX(${dir*100}%)`;
+  const start=()=>{if(started)return;started=true;
+    nx.muted=old.muted;if(playing)nx.play().catch(()=>{});
+    mark(i);v=nx;const D=560,t0=performance.now();
+    const step=t=>{const p=Math.min(1,(t-t0)/D),e=ease(p);
+      old.style.transform=`translateX(${-dir*100*e}%)`;nx.style.transform=`translateX(${dir*100*(1-e)}%)`;
+      const b=Math.sin(Math.PI*e)*28;mb.setAttribute("stdDeviation",b.toFixed(1)+" 0");stage.style.filter=b>.6?"url(#mblur)":"none";
+      if(p<1)requestAnimationFrame(step);else{old.pause();old.style.transform="translateX(100%)";stage.style.filter="none";busy=0;preloadNext()}};
+    requestAnimationFrame(step)};
+  prep(nx,i,0,()=>{if(nx.readyState>=2&&!nx.seeking)start();else{["canplay","seeked","loadeddata"].forEach(ev=>nx.addEventListener(ev,start,{once:true}));setTimeout(start,500)}});
+};
+/* while dragging, only one seek is in flight at a time and the newest position wins: re-seeking on every pointer
+   event keeps cancelling the previous seek, so no frame ever gets drawn until the pointer stops (that was the stutter) */
+let pendAt=null;
+const flushSeek=()=>{if(pendAt===null||v.seeking||v.readyState<1)return;const a=pendAt;pendAt=null;try{v.currentTime=a}catch(e){}};
+[A,B].forEach(el=>el.addEventListener("seeked",()=>{if(el===v)flushSeek()}));
+const seek=t=>{t=Math.min(Math.max(0,t),TOTAL-.05);let i=clips.findIndex(c=>t<c.start+c.dur);if(i<0)i=clips.length-1;const at=t-clips[i].start;
+  if(drag&&i===cur&&v.dataset.clip===String(i)&&v.readyState>=1){pendAt=at;flushSeek()}else{pendAt=null;load(i,at)}paint(t)};
+const now=()=>cur<0?0:clips[cur].start+(v.currentTime||0);
+const paint=t=>{const s=tc(t);$("ph").style.left=pct(t);$("tcTop").textContent=s;$("tcTl").textContent=s;$("iPos").textContent=s;$("lanes").setAttribute("aria-valuenow",Math.round(t))};
+const LEAD=.28;
+const tick=()=>{paint(now());
+  if(playing&&!busy&&autoFor!==cur&&!v.paused&&v.duration&&v.currentTime>=v.duration-LEAD){autoFor=cur;slideTo((cur+1)%clips.length,1)}
+  requestAnimationFrame(tick)};
+[A,B].forEach(el=>el.addEventListener("ended",()=>{if(el===v&&!busy&&autoFor!==cur){autoFor=cur;slideTo((cur+1)%clips.length,1)}}));
+const icon=()=>{$("icPlay").innerHTML=playing?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M7 4v16l13-8z"/>'};
+$("bPlay").onclick=()=>{playing=!playing;playing?v.play().catch(()=>{}):v.pause();icon()};
+$("bPrev").onclick=()=>{if(v.currentTime>2&&!busy)load(cur,0);else slideTo((cur-1+clips.length)%clips.length,-1)};
+$("bNext").onclick=()=>slideTo((cur+1)%clips.length,1);
+const sndIcon=()=>{$("icSnd").innerHTML=v.muted?'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2"/>':'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none"/>'};
+$("bSnd").onclick=()=>{A.muted=B.muted=!v.muted;sndIcon()};sndIcon();
+$("bFull").onclick=()=>openViewer(cur<0?0:cur,v.currentTime);
+
+/* scrubbing */
+const lanes=$("lanes");let drag=false;
+const tAt=e=>{const b=lanes.getBoundingClientRect();return (e.clientX-b.left)/b.width*TOTAL};
+const hold=()=>{playing=false;A.pause();B.pause();icon()};
+lanes.addEventListener("pointerdown",e=>{drag=true;lanes.classList.add("scrub");hold();lanes.setPointerCapture(e.pointerId);seek(tAt(e))});
+lanes.addEventListener("pointermove",e=>{if(drag)seek(tAt(e))});
+lanes.addEventListener("pointerup",()=>{drag=false;lanes.classList.remove("scrub");flushSeek();preloadNext()});
+lanes.addEventListener("pointercancel",()=>{drag=false;lanes.classList.remove("scrub");flushSeek();preloadNext()});
+lanes.addEventListener("keydown",e=>{if((e.key==="ArrowRight"||e.key==="ArrowLeft")&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();hold();seek(now()+(e.key==="ArrowRight"?2:-2))}});
+document.addEventListener("keydown",e=>{const mod=e.ctrlKey||e.metaKey,arrow=e.key==="ArrowRight"||e.key==="ArrowLeft";if(e.altKey||(mod&&!arrow))return;if(vw.classList.contains("open")){if(e.key.toLowerCase()==="f"){e.preventDefault();closeV()}return}if(csOpen>=0){if(arrow&&!mod){const d=e.key==="ArrowRight"?STEP:-STEP;csv.currentTime=Math.max(0,Math.min((csv.duration||csDur)-.05,csv.currentTime+d));e.preventDefault()}return}const tg=e.target;if(tg&&tg.closest&&tg.closest("input,textarea,select,[contenteditable]"))return;
+  const k=e.key.toLowerCase();
+  /* arrow = small step inside the clip; Ctrl/Cmd + arrow = previous / next clip */
+  if(arrow){e.preventDefault();if(mod)$(k==="arrowright"?"bNext":"bPrev").click();else seek(now()+(k==="arrowright"?STEP:-STEP));return}
+  const map={f:"bFull",t:"bSnd"};if(map[k]){e.preventDefault();$(map[k]).click()}});
+const STEP=0.7; /* seconds per arrow press */
+
+/* bin */
+const drawBin=()=>{$("bin").innerHTML=clips.map((c,i)=>`<button class="card" data-i="${i}" aria-label="${DICT[L].watch} ${esc(T(c.name))}"><div class="thumb" style="background-image:url('${esc(c.poster)}')">${c.case?'<span class="cbadge"></span>':""}<span class="play"><svg viewBox="0 0 24 24"><path d="M5 3v18l16-9z"/></svg></span><span class="tc">${tc(c.fullDur||c.dur).slice(3,8)}</span></div><div class="meta"><b>${esc(T(c.name))}</b><span>${esc(T(c.type))} · ${esc(T(c.role))}</span></div></button>`).join("")};drawBin();
+/* hover preview: tiny 360p silent copies (about 0.2-0.5 MB each, a key frame every 8 frames) are fetched ahead of time,
+   so a hover only has to press play. The card shows the video once a frame has really been painted. */
+const canHover=matchMedia("(hover:hover) and (pointer:fine)");let prevCard=null;
+const prevSrc=c=>c.src.replace(/media\/(.+)\.mp4$/,"media/p-$1.mp4");
+const ensurePv=card=>{const th=card.querySelector(".thumb");let pv=th.querySelector("video");
+  if(!pv){pv=document.createElement("video");pv.muted=true;pv.loop=true;pv.playsInline=true;pv.preload="auto";pv.src=prevSrc(clips[+card.dataset.i]);th.appendChild(pv)}return pv};
+const warmCards=()=>{if(deckWarm&&canHover.matches)document.querySelectorAll("#bin .card").forEach(ensurePv)};
+let binSeen=false;if("IntersectionObserver" in window)new IntersectionObserver((en,ob)=>{if(en.some(x=>x.isIntersecting)){binSeen=true;warmCards();ob.disconnect()}},{rootMargin:"800px 0px"}).observe($("bin"));
+document.addEventListener("site-ready",()=>setTimeout(()=>{binSeen=true;warmCards()},2500),{once:true});
+const stopPreview=()=>{if(!prevCard)return;const th=prevCard.querySelector(".thumb"),pv=th&&th.querySelector("video");th&&th.classList.remove("live");if(pv)pv.pause();prevCard=null};
+const startPreview=card=>{if(!canHover.matches||card===prevCard||vw.classList.contains("open"))return;stopPreview();prevCard=card;
+  const th=card.querySelector(".thumb"),pv=ensurePv(card),show=()=>{if(prevCard===card)th.classList.add("live")};
+  if(pv.currentTime>.05){try{pv.currentTime=0}catch(e){}}
+  const pr=pv.play();
+  if(pv.requestVideoFrameCallback)pv.requestVideoFrameCallback(show);else if(pr)pr.then(show).catch(()=>{});
+  if(pr)pr.catch(()=>{})};
+const bin=$("bin"),inCard=e=>{const c=e.target.closest&&e.target.closest(".card");return c&&!c.contains(e.relatedTarget)?c:null};
+bin.addEventListener("pointerover",e=>{const c=inCard(e);if(c)startPreview(c)});
+bin.addEventListener("pointerout",e=>{if(inCard(e))stopPreview()});
+bin.addEventListener("focusin",e=>{const c=inCard(e);if(c)startPreview(c)});
+bin.addEventListener("focusout",e=>{if(inCard(e))stopPreview()});
+bin.addEventListener("click",e=>{const c=e.target.closest(".card");if(c){stopPreview();const i=+c.dataset.i;clips[i].case?openCase(i):openViewer(i,0)}});
+
+/* viewer */
+const vw=$("viewer"),vv=$("vVid");let wasPlaying=false;
+/* the full-screen player is warmed up in the background (same clip, already buffered), and the first thing shown
+   is a snapshot of the frame currently on the monitor, so opening never freezes or flashes */
+const snap=()=>{try{const w=v.videoWidth,h=v.videoHeight;if(!w||v.readyState<2)return"";const c=document.createElement("canvas"),k=Math.min(1,540/w);c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82)}catch(e){return""}};
+let warm=-1,warmTimer=0,siteReady=false;
+const warmViewer=i=>{if(warm===i||vw.classList.contains("open"))return;delete vv.dataset.s;warm=i;vv.preload="auto";vv.poster=clips[i].poster;vv.src=clips[i].src};
+const scheduleWarm=()=>{clearTimeout(warmTimer);if(siteReady)warmTimer=setTimeout(()=>{if(cur>=0)warmViewer(cur)},500)};
+document.addEventListener("site-ready",()=>{siteReady=true;setTimeout(scheduleWarm,900)},{once:true});
+function openViewer(i,at,src){wasPlaying=playing;const shot=src?"":snap();v.pause();
+  if(src){warm=-2;vv.dataset.s=src;vv.src=src}else if(warm!==i||vv.dataset.s){delete vv.dataset.s;warm=i;vv.src=clips[i].src}
+  vv.poster=shot||clips[i].poster;$("vTitle").textContent=T(clips[i].name);vw.classList.add("open");
+  const go=()=>{try{vv.currentTime=at||0}catch(e){}vv.volume=vol(i);vv.muted=false;vv.play().catch(()=>{})};
+  vv.readyState>=1?go():vv.addEventListener("loadedmetadata",go,{once:true});$("vClose").focus()}
+const closeV=()=>{vv.pause();vw.classList.remove("open");if(csOpen>=0){csv.play().catch(()=>{})}else if(wasPlaying)v.play().catch(()=>{});scheduleWarm()};
+$("vClose").onclick=closeV;vw.addEventListener("click",e=>{if(e.target===vw)closeV()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&vw.classList.contains("open"))closeV()});
+
+/* case study: one page per featured clip, timeline + Raw/Final compare (raw source slots stay empty until provided) */
+const cs=$("cs"),csv=$("csVid"),cmp=$("cmp");let csOpen=-1,csWas=false,csRAF=0,csDur=5;
+const CS={
+ vi:{raw:"RAW",fin:"FINAL",rawSoon:"Footage thô sắp cập nhật",rawSoonSub:"Khi có source, kéo thanh trắng để so sánh Raw và Final.",hint:"Kéo thanh trắng để so sánh Raw và Final",tl:"Timeline",v1:"Footage",v2:"Motion text",l_v3:"Motion text",l_v2:"Color",l_v1:"Footage (source chính)",l_a1:"Voice",l_a2:"Sound nền",l_a3:"Sound effect",hide:"Ẩn lớp",show:"Hiện lớp",client:"Khách hàng",type:"Loại",role:"Vai trò",brief:"Brief",res:"Kết quả",soon:"Đang cập nhật",play:"Phát",pause:"Dừng",mute:"Tắt tiếng",unmute:"Bật tiếng",full:"Toàn màn hình",close:"Đóng"},
+ en:{raw:"RAW",fin:"FINAL",rawSoon:"Raw footage coming soon",rawSoonSub:"Once the source is added, drag the white bar to compare Raw and Final.",hint:"Drag the white bar to compare Raw and Final",tl:"Timeline",v1:"Footage",v2:"Motion text",l_v3:"Motion text",l_v2:"Color",l_v1:"Footage (main source)",l_a1:"Voice",l_a2:"Background music",l_a3:"Sound effects",hide:"Hide layer",show:"Show layer",client:"Client",type:"Type",role:"Role",brief:"Brief",res:"Result",soon:"Coming soon",play:"Play",pause:"Pause",mute:"Mute",unmute:"Unmute",full:"Full screen",close:"Close"}
+};
+const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+ vol:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke-width="2" stroke-linecap="round"/></svg>',
+ mut:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke-width="2" stroke-linecap="round"/></svg>'};
+const mm=t=>{t=Math.max(0,Math.round(t));return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+const csIcons=()=>{$("csPlay").innerHTML=csv.paused?IC.play:IC.pause;$("csPlay").setAttribute("aria-label",CS[L][csv.paused?"play":"pause"]);$("csMute").innerHTML=csv.muted?IC.mut:IC.vol;$("csMute").setAttribute("aria-label",CS[L][csv.muted?"unmute":"mute"]);$("csFull").setAttribute("aria-label",CS[L].full)};
+const drawCase=()=>{if(csOpen<0)return;const c=clips[csOpen],k=c.case,t=CS[L];
+  cs.querySelectorAll("[data-cs]").forEach(el=>el.textContent=t[el.dataset.cs]);
+  cs.querySelectorAll("[data-ln]").forEach(el=>el.textContent=t["l_"+el.dataset.ln]);cs.querySelectorAll("[data-soon]").forEach(el=>el.textContent=t.soon);csEyes();
+  $("csBt").textContent=T(c.name);$("csTitle").textContent=T(c.name);$("csType").textContent=T(c.type);$("csClose").setAttribute("aria-label",t.close);
+  const row=(a,b,soon)=>`<dt>${esc(a)}</dt><dd${soon?' class="soon"':""}>${esc(b)}</dd>`;
+  $("csDl").innerHTML=row(t.client,c.client)+row(t.role,T(c.role))+row(t.brief,k.brief?T(k.brief):t.soon,!k.brief)+row(t.res,k.result?T(k.result):t.soon,!k.result);
+  csIcons()};
+const LAYERS=[["v3","V3","empty"],["v2","V2","empty"],["v1","V1","seg v1"],["a1","A1","lane wave"],["a2","A2","empty"],["a3","A3","empty"]];
+let csVis={};const EYE='<svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.2A10 10 0 0112 5c6.5 0 10.5 7 10.5 7a17 17 0 01-3.1 3.9M6.6 6.6A16 16 0 001.5 12S5.5 19 12 19a10 10 0 004.2-.9M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
+$("csTrks").innerHTML=LAYERS.map(([k,lb,kind])=>{const lane=kind==="empty"?`<div class="lane empty" data-soon></div>`:kind==="lane wave"?`<div class="lane wave" id="csWave"></div>`:`<div class="lane"><b class="${kind}" data-ln="${k}"></b></div>`;
+  return `<div class="cs-trk" data-l="${k}"><button class="eye" type="button" data-l="${k}"></button><i>${lb}</i>${lane}</div>`}).join("");
+const csEyes=()=>cs.querySelectorAll(".eye").forEach(b=>{const k=b.dataset.l,on=csVis[k]!==false,n=CS[L]["l_"+k];b.innerHTML=on?EYE:EYE_OFF;b.setAttribute("aria-pressed",on);b.setAttribute("aria-label",(on?CS[L].hide:CS[L].show)+": "+n);b.title=(on?CS[L].hide:CS[L].show)+": "+n;b.closest(".cs-trk").classList.toggle("off",!on)});
+let csMuteUser=false;
+const csApplyMute=()=>{csv.muted=csMuteUser||csVis.a1===false;csIcons()};
+$("csTrks").addEventListener("click",e=>{const b=e.target.closest(".eye");if(!b)return;const k=b.dataset.l;csVis[k]=csVis[k]===false;csEyes();
+  if(k==="v1")cmp.classList.toggle("v1off",csVis.v1===false);if(k==="a1")csApplyMute()});
+const csSeekFrac=f=>{const d=csv.duration||csDur;try{csv.currentTime=Math.max(0,Math.min(d-.04,f*d))}catch(e){}};
+const lanesEl=$("csLanes"),plEl=lanesEl.querySelector(".cs-pl");let csScrub=false;
+const lFrom=e=>{const r=plEl.getBoundingClientRect();csSeekFrac((e.clientX-r.left)/r.width)};
+lanesEl.addEventListener("pointerdown",e=>{if(e.target.closest(".eye")||e.clientX<plEl.getBoundingClientRect().left-4)return;csScrub=true;lanesEl.setPointerCapture(e.pointerId);lFrom(e)});
+lanesEl.addEventListener("pointermove",e=>{if(csScrub)lFrom(e)});
+["pointerup","pointercancel"].forEach(n=>lanesEl.addEventListener(n,()=>{csScrub=false}));
+const csToggle=()=>{csv.paused?csv.play().catch(()=>{}):csv.pause()};
+$("csPlay").onclick=csToggle;
+$("csMute").onclick=()=>{csMuteUser=!csMuteUser;csApplyMute()};
+$("csFull").onclick=()=>{const t=csv.currentTime;csv.pause();openViewer(csOpen,t,clips[csOpen].full)};
+["play","pause"].forEach(n=>csv.addEventListener(n,csIcons));
+const csTick=()=>{if(csOpen<0)return;const d=csv.duration||csDur,t=csv.currentTime;
+  $("csPh").style.left=(t/d*100)+"%";$("csTime").textContent=mm(t)+" / "+mm(d);$("csTc").textContent=tc(t);
+  csRAF=requestAnimationFrame(csTick)};
+function openCase(i){csWas=playing;v.pause();const c=clips[i],k=c.case;csOpen=i;csDur=c.fullDur||c.dur||5;
+  csv.src=c.full||c.src;csv.poster=c.poster;csv.volume=vol(i);csVis={};csMuteUser=false;cmp.classList.remove("v1off");csv.muted=false;
+  {const W=c.fullWave||c.wave,g=Math.max(1,Math.ceil(W.length/150));let h="";for(let k=0;k<W.length;k+=g){const m=Math.max(...W.slice(k,k+g));h+=`<i style="height:${Math.max(8,Math.round(m*100))}%"></i>`}$("csWave").innerHTML=h}
+  drawCase();cs.classList.add("open");cs.scrollTop=0;csv.play().catch(()=>{});csIcons();$("csClose").focus();
+  cancelAnimationFrame(csRAF);csRAF=requestAnimationFrame(csTick)}
+const closeCase=()=>{csv.pause();cs.classList.remove("open");csOpen=-1;cancelAnimationFrame(csRAF);if(csWas)v.play().catch(()=>{})};
+$("csClose").onclick=closeCase;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&csOpen>=0&&!vw.classList.contains("open"))closeCase()});
+/* Space = play/pause only. Never lets a focused button fire its own click. */
+const isSpace=e=>e.key===" "||e.code==="Space";
+const spaceSkip=e=>e.ctrlKey||e.metaKey||e.altKey||(e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"));
+document.addEventListener("keydown",e=>{if(!isSpace(e)||spaceSkip(e))return;e.preventDefault();e.stopPropagation();if(e.repeat)return;
+  if(vw.classList.contains("open")){vv.paused?vv.play().catch(()=>{}):vv.pause()}else if(csOpen>=0){csToggle()}else $("bPlay").click()},true);
+document.addEventListener("keyup",e=>{if(isSpace(e)&&!spaceSkip(e)){e.preventDefault();e.stopPropagation()}},true);
+
+const setLang=l=>{L=l;document.documentElement.lang=l;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(DICT[l][k])el.textContent=DICT[l][k]});
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===l));
+  drawV1();drawBin();insp();drawCase();if(binSeen)warmCards()};
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+window.__assets=clips.map(c=>c.poster);window.__firstDur=clips[0].dur;
+document.addEventListener("site-ready",()=>{playing=true;v.play().catch(()=>{playing=false;icon()});icon();deckWarm=true;preloadNext()},{once:true});
+load(0,0);icon();requestAnimationFrame(tick);
+}
+</script>
+<script>
+/* loader: real progress = window load + fonts + all posters + the FIRST clip buffered (the rest loads after the visitor is in).
+   Intro: board flies up with motion blur, then the clapstick slams.
+   Exit (match cut): the clapstick opens, the black cuts away to the site, the board keeps flying up and off. */
+{
+const ld=document.getElementById("ld"),clap=document.getElementById("clap"),pct=document.getElementById("ldPct"),bar=document.getElementById("ldBar"),bl=document.getElementById("ldbl");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches,T0=performance.now(),MAX=45000;
+let winLoaded=document.readyState==="complete",fonts=false,finished=false,introDone=false;
+addEventListener("load",()=>winLoaded=true);
+const fr=document.fonts&&document.fonts.ready;fr?fr.then(()=>fonts=true,()=>fonts=true):fonts=true;
+const posters=(window.__assets||[]).map(src=>{const o={ok:false,url:src,size:100000},im=new Image();im.onload=im.onerror=()=>o.ok=true;im.src=src;return o});
+const decks=[document.getElementById("prog")].map(el=>({el,url:el.getAttribute("src")?el.src:"",size:4000000}));
+/* real file sizes (HEAD requests are tiny); until they are known, estimates are used */
+[...posters,...decks].forEach(o=>{if(o.url)fetch(o.url,{method:"HEAD"}).then(r=>{const n=+r.headers.get("content-length");if(n>0)o.size=o.el?Math.round(n*Math.min(1,HEAD_S/(window.__firstDur||HEAD_S))):n}).catch(()=>{})});
+const HEAD_S=8;const vp=el=>{if(!el.getAttribute("src"))return 1;if(el.readyState>=4)return 1;const d=el.duration;if(!d||!isFinite(d)||!el.buffered.length)return 0;return Math.min(1,el.buffered.end(el.buffered.length-1)/Math.min(d,HEAD_S))};
+/* bytes actually received so far: posters when decoded, clips by how much of their timeline is buffered */
+const bytes=()=>{let got=0,all=0;posters.forEach(o=>{all+=o.size;if(o.ok)got+=o.size});decks.forEach(o=>{all+=o.size;got+=o.size*vp(o.el)});return [got,all]};
+const real=()=>{const [g,a]=bytes();return .97*(a?g/a:0)+.03*(winLoaded&&fonts?1:0)};
+let shown=0;const set=n=>{n=Math.max(0,Math.min(100,n));const r=Math.round(n);pct.textContent=r;bar.setAttribute("width",(n*7.7).toFixed(1));ld.setAttribute("aria-valuenow",r)};
+
+/* 3D flight with directional motion blur: state(p) -> [x, y, rotX, rotY, rotZ, scale] */
+let bx0=0,by0=0,bt=0;
+const place=v=>{clap.style.transform=`translate3d(${v[0]}px,${v[1]}px,0) rotateX(${v[2]}deg) rotateY(${v[3]}deg) rotateZ(${v[4]}deg) scale(${v[5]})`};
+let bK=.1,bMax=5;
+const mblur=(x,y,t)=>{const k=Math.max(8,t-bt)/16.7,b=Math.min(bMax,(Math.abs(x-bx0)+Math.abs(y-by0))/k*bK);bx0=x;by0=y;bt=t;
+  clap.style.filter=b>.8?`blur(${b.toFixed(1)}px)`:"none"};
+const run=(dur,state,done,k=.1,max=5)=>{bK=k;bMax=max;const s0=state(0);bx0=s0[0];by0=s0[1];const t0=performance.now();bt=t0;place(s0);
+  const f=t=>{const p=Math.min(1,(t-t0)/dur),v=state(p);place(v);mblur(v[0],v[1],t);
+    if(p<1)requestAnimationFrame(f);else{clap.style.filter="none";done&&done()}};requestAnimationFrame(f)};
+const W=()=>innerWidth,H=()=>innerHeight;
+/* in: from bottom-left, sweeping right then rising straight into the centre, tilted back and flattening out */
+const stIn=p=>{const x0=-(W()/2+clap.offsetWidth*.9),y0=H()/2+clap.offsetHeight*.9,
+  ex=1-Math.pow(1-p,3.2),ey=1-Math.pow(1-p,2.4),er=1-Math.pow(1-p,3);
+  return [x0*(1-ex),y0*(1-ey),34*(1-er),55*(1-er),-26*(1-er),.55+.45*er]};
+/* out: lifts off, then curves away to the top-right corner, turning and growing toward the camera */
+const stOut=p=>{const x1=W()/2+clap.offsetWidth*1.5,y1=-(H()/2+clap.offsetHeight*1.5),
+  ey=.3*p+.7*p*p,ex=Math.pow(p,3.2),er=Math.pow(p,1.5);
+  return [x1*ex,y1*ey,-30*er,-50*er,22*er,1+.55*er]};
+
+/* REC dot hands over to the header logo dot: the header one stays hidden, the REC dot glides into its spot,
+   then they swap (same size, same blink phase), so there is never a doubled dot */
+const rec=ld.querySelector(".ld-rec"),recDot=rec.querySelector(".dot"),hdot=document.querySelector(".logo-mark");
+hdot.style.visibility="hidden";
+const landDot=()=>{hdot.style.visibility="";rec.remove()};
+const travelDot=()=>{if(RM){landDot();return}
+  const a=recDot.getBoundingClientRect(),h=hdot.getBoundingClientRect();
+  /* target: the little blue playhead marker at the top of the logo (32/64 across, 8.5/64 down) */
+  const dx=h.left+h.width*.5-(a.left+a.width/2),dy=h.top+h.height*(8.5/64)-(a.top+a.height/2);
+  recDot.animate([{transform:"none"},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:.9}],{duration:520,easing:"cubic-bezier(.65,0,.25,1)",fill:"forwards"}).onfinish=landDot};
+
+/* scroll lock while loading, done with events so <html> styles never change mid-animation */
+const stop=e=>e.preventDefault();["wheel","touchmove"].forEach(n=>ld.addEventListener(n,stop,{passive:false}));
+const keys=["PageUp","PageDown","Home","End","ArrowUp","ArrowDown"," "];
+const keyLock=e=>{if(keys.includes(e.key))e.preventDefault()};
+addEventListener("keydown",keyLock,true);
+const unlock=()=>removeEventListener("keydown",keyLock,true);
+
+/* intro */
+const slam=()=>{ld.classList.add("slam");setTimeout(()=>{clap.classList.add("hit");window.__sfx&&window.__sfx.clap()},RM?0:190)};
+if(RM){clap.style.transform="none";slam();introDone=true}
+else{place(stIn(0));requestAnimationFrame(()=>run(1000,stIn,()=>{setTimeout(slam,140);setTimeout(()=>introDone=true,140+250)}))}
+
+/* exit */
+const finish=force=>{if(finished)return;finished=true;if(!force)set(100);
+  setTimeout(()=>{
+    ld.classList.add("open");document.dispatchEvent(new Event("site-ready")); /* video already rolling behind */
+    travelDot();
+    const cut=()=>ld.classList.add("cut");
+    if(RM){cut();landDot();ld.remove();unlock();return}
+    /* the board starts leaving while the stick is still swinging up: no pause between the two moves */
+    ld.classList.add("flying");run(820,stOut,()=>{landDot();ld.remove();unlock()},.13,8);
+    setTimeout(cut,220)},0)};
+/* the bar is the real download: it only reaches 100% when everything has actually arrived */
+let lastT=T0,full=false;
+const step=t=>{if(finished)return;const el=t-T0,dt=Math.min(100,t-lastT);lastT=t;const target=real()*100;
+  /* ease toward the real download progress: fast machines sweep through quickly, slow ones crawl */
+  shown+=(target-shown)*(1-Math.exp(-dt/160));if(target-shown<.15)shown=target;
+  if(!full)set(Math.min(shown,99.4));
+  if(el>MAX){finish(true);return}
+  if(!full&&real()>=.999&&shown>=99.4){full=true;set(100)} /* 100% shows the moment everything is in */
+  if(full&&introDone){finish();return}
+  requestAnimationFrame(step)};
+requestAnimationFrame(step);
+}
+</script>
+<script>
+/* profile photo: drop a file at site/media/profile.jpg and it shows up here by itself */
+{const f=document.getElementById("aboutPhoto"),im=document.getElementById("aboutPhotoImg"),t=new Image();
+ t.onload=()=>{im.src=t.src;f.classList.add("has")};t.src="media/profile.jpg"}
+</script>
+</body>
+</html>
