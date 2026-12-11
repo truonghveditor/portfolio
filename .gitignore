@@ -1,0 +1,8 @@
+# source footage and working files stay local; only site/ is published
+Video/
+test do net/
+Ảnh profile/
+picture/
+logo/
+# temporary placeholder portrait: remove this line when the real photo is ready
+site/media/profile.jpg
