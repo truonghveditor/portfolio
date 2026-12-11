@@ -688,7 +688,7 @@ window.__tierP.then(()=>load(0,0));icon();requestAnimationFrame(tick);
 }
 </script>
 <script>
-/* loader: real progress = window load + fonts + all posters + the FIRST clip buffered (the rest loads after the visitor is in).
+/* loader: a timed 0 -> 100% count (the clip and the rest load behind the poster once the visitor is in).
    Intro: board flies up with motion blur, then the clapstick slams.
    Exit (match cut): the clapstick opens, the black cuts away to the site, the board keeps flying up and off. */
 {
@@ -698,14 +698,6 @@ let winLoaded=document.readyState==="complete",fonts=false,finished=false,introD
 addEventListener("load",()=>winLoaded=true);
 const fr=document.fonts&&document.fonts.ready;fr?fr.then(()=>fonts=true,()=>fonts=true):fonts=true;
 const posters=(window.__assets||[]).map(src=>{const o={ok:false,url:src,size:100000},im=new Image();im.onload=im.onerror=()=>o.ok=true;im.src=src;return o});
-const decks=[document.getElementById("prog")].map(el=>({el,url:"",size:4000000}));
-/* real file sizes (HEAD requests are tiny); until they are known, estimates are used */
-[...posters,...decks].forEach(o=>{if(o.url)fetch(o.url,{method:"HEAD"}).then(r=>{const n=+r.headers.get("content-length");if(n>0)o.size=o.el?Math.round(n*Math.min(1,HEAD_S/(window.__firstDur||HEAD_S))):n}).catch(()=>{})});
-window.__tierP.then(()=>decks.forEach(o=>{o.url=o.el.src;fetch(o.url,{method:"HEAD"}).then(r=>{const n=+r.headers.get("content-length");if(n>0)o.size=Math.round(n*Math.min(1,HEAD_S/(window.__firstDur||HEAD_S)))}).catch(()=>{})}));
-const HEAD_S=3;const vp=el=>{if(!window.__tierDone)return 0;if(!el.getAttribute("src"))return 1;if(el.readyState>=4)return 1;const d=el.duration;if(!d||!isFinite(d)||!el.buffered.length)return 0;return Math.min(1,el.buffered.end(el.buffered.length-1)/Math.min(d,HEAD_S))};
-/* bytes actually received so far: posters when decoded, clips by how much of their timeline is buffered */
-const bytes=()=>{let got=0,all=0;posters.forEach(o=>{all+=o.size;if(o.ok)got+=o.size});decks.forEach(o=>{all+=o.size;got+=o.size*vp(o.el)});return [got,all]};
-const real=()=>{const [g,a]=bytes();return .97*(a?g/a:0)+.03*(winLoaded&&fonts?1:0)};
 let shown=0;const set=n=>{n=Math.max(0,Math.min(100,n));const r=Math.round(n);pct.textContent=r;bar.setAttribute("width",(n*7.7).toFixed(1));ld.setAttribute("aria-valuenow",r)};
 
 /* 3D flight with directional motion blur: state(p) -> [x, y, rotX, rotY, rotZ, scale] */
@@ -760,15 +752,13 @@ const finish=force=>{if(finished)return;finished=true;if(!force)set(100);
     /* the board starts leaving while the stick is still swinging up: no pause between the two moves */
     ld.classList.add("flying");run(820,stOut,()=>{landDot();ld.remove();unlock()},.13,8);
     setTimeout(cut,220)},0)};
-/* the bar is the real download: it only reaches 100% when everything has actually arrived */
-let lastT=T0,full=false;
-const step=t=>{if(finished)return;const el=t-T0,dt=Math.min(100,t-lastT);lastT=t;const target=real()*100;
-  /* ease toward the real download progress: fast machines sweep through quickly, slow ones crawl */
-  shown+=(target-shown)*(1-Math.exp(-dt/160));if(target-shown<.15)shown=target;
-  if(!full)set(Math.min(shown,99.4));
-  if(el>MAX){finish(true);return}
-  if(!full&&real()>=.999&&shown>=99.4){full=true;set(100)} /* 100% shows the moment everything is in */
+/* the bar simply runs 0 -> 100% on its own timing (no waiting on downloads): the clip and the rest load behind the poster */
+const DUR=RM?800:2400;let full=false;
+const step=t=>{if(finished)return;const el=t-T0,p=Math.min(1,el/DUR);
+  set(p*p*(3-2*p)*100);
+  if(p>=1&&!full){full=true;set(100)}
   if(full&&introDone){finish();return}
+  if(el>MAX){finish(true);return}
   requestAnimationFrame(step)};
 requestAnimationFrame(step);
 }
